@@ -1,6 +1,7 @@
 // My World: Integrated Studies (from class slides), plus IT and Music
 // topics from the Christmas mid-term revision guide.
 import { pick, shuffle, sample } from '../util.js';
+import { IS_EXTRA } from './isexam.js';
 
 // A music staff: 5 lines with 4 spaces between them
 const STAFF = '<svg viewBox="0 0 200 100" width="220">' + [10, 30, 50, 70, 90].map(y => `<line x1="5" y1="${y}" x2="195" y2="${y}" stroke="#2b2250" stroke-width="4"/>`).join('') + '</svg>';
@@ -212,6 +213,12 @@ Object.assign(META, {
   'w-foodmore': ['Food: stoplight & parts', '🚦'], 'w-care': ['Caring for me & home', '🧼'],
 });
 
+// Integrated Studies exam practice (study guide): extra questions for the topics above, and new topics
+for (const [k, list] of Object.entries(IS_EXTRA)) if (list.length) (FACTS[k] ||= []).push(...list.map(([q, ...r]) => [q.replace(/^Finish the sentence: /, ''), ...r]));
+Object.assign(META, {
+  'w-limbs': ['Upper & lower limbs', '💪'], 'w-self': ['Myself & my growth', '🙋‍♀️'], 'w-organs': ['Sense organs: parts & care', '👁️'],
+  'w-plantcycle': ['Plant life cycle & needs', '🌱'], 'w-foodgroups': ['Food groups', '🍽️'], 'w-providers': ['Food providers', '🧑‍🌾'],
+});
 export const worldSkills = Object.keys(FACTS).map(id => ({
   id, name: META[id][0], emoji: META[id][1],
   gen(l) {
