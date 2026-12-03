@@ -216,6 +216,7 @@ function carryInfo() {
   const yk = dayKey(y), yr = store.daily[yk];
   const playedBefore = Object.keys(store.daily).some(k => k <= yk && (store.daily[k].total || store.daily[k].skills));
   if (!playedBefore) { dr.carry = { ...empty, from: yk }; save(); return dr.carry; }
+  if (yr?.focus?.length || focusOn() || (focusCfg().on && focusCfg().until && yk <= focusCfg().until)) { dr.carry = { ...empty, from: yk }; save(); return dr.carry; } // exam focus days: no rollover
   const yCarry = yr?.carry?.topics || [];
   const doneY = id => (yr?.skills?.[id] || 0);
   const needY = id => (coversAll() ? 1 : 0) + (yCarry.includes(id) ? 1 : 0);
@@ -264,6 +265,13 @@ function answerOf(q) {
   if (t === 'column') return String(q.op === '-' ? q.top - q.bot : q.top + q.bot);
   return '';
 }
+// What was asked + what was on screen (word, sentence, sum...) so you can see exactly what she struggled with
+function describeQ(q, max = 220) {
+  const asked = plainText(q.say);
+  const shown = plainText(q.visual).replace(/\s+/g, ' ').trim();
+  const extra = q.sentence ? `"${q.sentence}"` : q.word && q.type !== 'mark' ? `[${q.word}]` : shown && !asked.includes(shown) && !/^\W+$/.test(shown) ? `[${shown.slice(0, 80)}]` : '';
+  return (asked + (extra ? ' ' + extra : '')).slice(0, max);
+}
 function logAnswer(q, sk, res) {
   store.log ||= {};
   const cs = curSitting();
@@ -271,13 +279,7 @@ function logAnswer(q, sk, res) {
   const d = today();
   (store.log[d] ||= []).push({
     t: (() => { const d = new Date(); return `${clock12(d)} ${d.getHours() < 12 ? 'am' : 'pm'}`; })(), w: WORLD_OF[sk.id], s: sk.id,
-    q: (() => {
-      // What was asked + what was on screen (word, sentence, sum...) so you can see exactly what she struggled with
-      const asked = plainText(q.say);
-      const shown = plainText(q.visual).replace(/\s+/g, ' ');
-      const extra = q.sentence ? `"${q.sentence}"` : q.word && q.type !== 'mark' ? `[${q.word}]` : shown && !asked.includes(shown) ? `[${shown.slice(0, 80)}]` : '';
-      return (asked + (extra ? ' ' + extra : '')).slice(0, 220);
-    })(),
+    q: describeQ(q),
     a: answerOf(q).slice(0, 80), r: res.correct ? 1 : 0, f: res.firstTry ? 1 : 0,
   });
   const days = Object.keys(store.log).sort();
@@ -344,7 +346,7 @@ const examLeft = () => { const g = examGoal(); return g ? g.items.reduce((a, it)
 const nextExamItem = () => examGoal()?.items.find(it => examLeftFor(it) > 0);
 // Fun Zone: open once ALL of today's work is done, or during a break between sittings
 const onBreak = () => sitLimit() > 0 && sittingState().why === 'break';
-const funOpen = () => planDone() || onBreak();
+const funOpen = () => !focusOn() && (planDone() || onBreak());
 function planDone() { return !!store.daily[today()]?.planDone || (missionDone() && !retryWorld() && examLeft() === 0 && carryLeft().length === 0); }
 function nextStep() {
   const rw = retryWorld();
@@ -376,6 +378,138 @@ function weaveExamSkill(excludeId) {
 // 📝 Practice test (mock exam): 10 questions across all the exam's topics, exam difficulty, one try each
 function playMock(exam) {
   play({ title: 'Practice Test: ' + exam.name, skills: examSkills(exam), mock: exam, length: 10, examPractice: exam.name });
+}
+
+
+// ========== 📝 EXAM FOCUS: serious exam practice, no play ==========
+// Rounds of 20 questions (e.g. 80% Integrated Studies, 20% Reading), one try each, graded at the end.
+// The next round is built from what she got wrong: the missed questions come back, and the topics
+// she is weakest in get more questions. While it is on there is no Fun Zone, no Chip Challenge and no free play.
+const focusCfg = () => store.settings.focus || {};
+const focusOn = () => { const f = focusCfg(); return !!(f.on && (!f.until || today() <= f.until)); };
+const focusExams = () => Object.entries(focusCfg().mix || {}).map(([n, pct]) => ({ e: EXAMS.find(x => x.name === n), pct })).filter(x => x.e && x.pct > 0);
+const focusPool = e => examSkills(e).filter(sk => sk.type !== 'read'); // no read-aloud (the microphone can't grade it fairly)
+const focusRounds = () => (dayRec().focus ||= []);
+const focusStat = id => store.focusStats?.[id] || { n: 0, right: 0 };
+function gradeOf(pct) {
+  return pct >= 90 ? { g: 'A', word: 'Excellent!', emo: '🏆' } : pct >= 80 ? { g: 'B', word: 'Very good!', emo: '🌟' }
+    : pct >= 70 ? { g: 'C', word: 'Good.', emo: '👍' } : pct >= 60 ? { g: 'D', word: 'Keep practising.', emo: '💪' } : { g: 'E', word: 'We need more practice.', emo: '📚' };
+}
+// How much a topic needs practice: misses in exam focus count most, then never-asked topics, then normal weakness
+function focusNeed(id) {
+  const st = focusStat(id);
+  const miss = st.n ? 1 - st.right / st.n : 0.5;
+  return 0.5 + miss * 4 + (st.n === 0 ? 1.5 : 0) + (1 - mastery(id)) + (st.n >= 6 && miss === 0 ? -0.4 : 0);
+}
+function weightedPick(cands, wt) {
+  let r = Math.random() * cands.reduce((a, c) => a + wt(c), 0);
+  for (const c of cands) { r -= wt(c); if (r <= 0) return c; }
+  return cands[cands.length - 1];
+}
+// Build the next round: up to 4 questions she missed last round come back first, the rest are spread
+// over the topics, weighted towards the ones she gets wrong (max 3 per topic).
+function buildFocusRound() {
+  const size = focusCfg().size || 20, parts = focusExams();
+  const total = parts.reduce((a, x) => a + x.pct, 0) || 1;
+  const quota = parts.map(x => ({ ...x, n: Math.round((size * x.pct) / total) }));
+  let diff = size - quota.reduce((a, x) => a + x.n, 0);
+  if (quota.length) quota[0].n += diff;
+  const last = focusRounds().slice(-1)[0] || (store.focusLast?.d !== today() ? store.focusLast : null);
+  const missed = shuffle([...(last?.missed || [])]).filter(m => m.q);
+  const items = [];
+  for (const part of quota) {
+    const pool = focusPool(part.e);
+    if (!pool.length) continue;
+    const ids = new Set(pool.map(sk => sk.id));
+    const mine = [];
+    for (const m of missed) if (ids.has(m.s) && mine.length < Math.min(4, Math.ceil(part.n / 4))) mine.push({ sk: pool.find(sk => sk.id === m.s), q: m.q, again: true });
+    const per = {};
+    for (const it of mine) per[it.sk.id] = (per[it.sk.id] || 0) + 1;
+    while (mine.length < part.n) {
+      const open = pool.filter(sk => (per[sk.id] || 0) < 3);
+      const sk = weightedPick(open.length ? open : pool, x => focusNeed(x.id) / (1 + (per[x.id] || 0)));
+      per[sk.id] = (per[sk.id] || 0) + 1;
+      mine.push({ sk });
+    }
+    items.push(...mine.map(it => ({ ...it, exam: part.e.name })));
+  }
+  // mix the subjects, but keep "again" questions away from the very start
+  const out = shuffle(items);
+  out.sort((a, b) => (a.again ? 1 : 0) - (b.again ? 1 : 0) || 0);
+  const again = out.filter(x => x.again), rest = out.filter(x => !x.again);
+  again.forEach((it, i) => rest.splice(Math.min(rest.length, 2 + i * 4 + Math.floor(Math.random() * 3)), 0, it));
+  return rest;
+}
+function playFocusRound() {
+  const queue = buildFocusRound();
+  if (!queue.length) return map(false);
+  const n = focusRounds().length + 1;
+  play({ title: `Exam Focus: Round ${n}`, skills: [...new Set(queue.map(x => x.sk))], focus: { round: n, queue }, length: queue.length, examPractice: true });
+}
+function focusScreen(greet) {
+  onMap = true;
+  app.innerHTML = '';
+  const s = h('<div class="screen"></div>');
+  s.append(topbar(null));
+  const rounds = focusRounds(), n = rounds.length + 1;
+  const parts = focusExams();
+  const last = rounds.slice(-1)[0];
+  const weak = (() => {
+    const ids = parts.flatMap(x => focusPool(x.e).map(sk => sk.id));
+    return ids.filter(id => focusStat(id).n >= 2 && focusStat(id).right / focusStat(id).n < 0.7)
+      .sort((a, b) => focusStat(a).right / focusStat(a).n - focusStat(b).right / focusStat(b).n).slice(0, 6)
+      .map(id => ALL_SKILLS.find(sk => sk.id === id)).filter(Boolean);
+  })();
+  const nextIs = parts.map(x => { const d = daysUntil(x.e.date); return d === null ? '' : `${x.e.emoji} ${x.e.name} exam: ${d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in ' + d + ' days'}`; }).filter(Boolean).join(' · ');
+  const line = `${greet ? greeting() + ', ' + name() + '! ' : ''}Today is exam practice day. ${n === 1 ? 'We will do 20 questions, then I will grade them.' : `You have done ${rounds.length} round${rounds.length === 1 ? '' : 's'}. Last round you got ${last.right} out of ${last.n}.`} Listen carefully, think, then answer. You get one try for each question. Tap the green button to start round ${n}.`;
+  s.append(h(`<div class="hello"><div class="mascot">🦉</div><div class="say" style="flex:1">${esc(line)}</div></div>`));
+  const card = h(`<div class="mission">
+    <h3>📝 Exam Focus</h3>
+    <div style="font-size:18px;margin-bottom:6px">${parts.map(x => `${x.e.emoji} <b>${esc(x.e.name)}</b> ${x.pct}%`).join(' &nbsp;+&nbsp; ')}</div>
+    ${nextIs ? `<div style="font-size:16px;color:#7a70b0;margin-bottom:8px">${esc(nextIs)}</div>` : ''}
+    <div style="font-size:17px;margin-bottom:8px">${focusCfg().size || 20} questions a round · one try each · graded at the end · the next round practises what she got wrong</div>
+    ${rounds.length ? `<table class="ptable" style="margin:6px 0 10px;font-size:16px"><tr><th>Round</th><th>Score</th><th>Grade</th></tr>${rounds.map((r, i) => { const pc = Math.round((r.right / r.n) * 100), gr = gradeOf(pc); return `<tr><td>${i + 1}</td><td>${r.right}/${r.n} (${pc}%)</td><td>${gr.emo} ${gr.g}</td></tr>`; }).join('')}</table>` : ''}
+    ${weak.length ? `<div style="font-size:17px;margin-bottom:10px;background:#fff3d6;border-radius:12px;padding:6px 10px">💪 <b>Practising more:</b> ${weak.map(sk => `${sk.emoji} ${esc(sk.name)}`).join(', ')}</div>` : ''}
+  </div>`);
+  const b = h(`<button class="big-btn green adventure-btn" style="margin:0">▶ Start Round ${n} (${focusCfg().size || 20} questions)</button>`);
+  b.onclick = () => { sfx.tap(); playFocusRound(); };
+  card.append(b);
+  s.append(card);
+  // readiness for the focus exams only
+  const rc = h(`<div class="mission"><h3>📊 How ready am I?</h3>${parts.map(x => { const r = examReadiness(x.e);
+    return `<div style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:18px"><span style="width:200px">${x.e.emoji} ${esc(x.e.name)}</span>
+      <div class="bar" style="flex:1;height:18px"><i style="width:${r.pct}%;background:${r.colour}"></i></div><b style="width:90px">${r.pct}%</b></div>`; }).join('')}</div>`);
+  s.append(rc);
+  app.append(s);
+  say(line);
+}
+// The report card after each round
+function focusResults(r) {
+  app.innerHTML = '';
+  const pc = Math.round((r.right / r.n) * 100), gr = gradeOf(pc);
+  const byExam = Object.entries(r.byExam).map(([en, x]) => { const e = EXAMS.find(z => z.name === en); return `${e?.emoji || ''} ${esc(en)}: <b>${x.right}/${x.n}</b>`; }).join(' &nbsp;·&nbsp; ');
+  const topics = Object.entries(r.bySkill).map(([id, x]) => ({ sk: ALL_SKILLS.find(k => k.id === id), ...x })).filter(x => x.sk);
+  const wrongT = topics.filter(x => x.right < x.n).sort((a, b) => a.right / a.n - b.right / b.n);
+  const goodT = topics.filter(x => x.right === x.n);
+  const s = h(`<div class="screen center">
+    <div class="title">${gr.emo} Round ${r.round}: ${r.right} out of ${r.n}</div>
+    <div class="bubble" style="font-size:26px;text-align:center">Score: <b>${pc}%</b> &nbsp; Grade: <b>${gr.g}</b><br><span style="font-size:20px">${gr.word}</span></div>
+    <div class="white" style="font-size:18px;margin:6px 0">${byExam}</div>
+    <div class="mission" style="max-width:720px;width:100%;text-align:left">
+      ${goodT.length ? `<div style="font-size:17px;margin-bottom:8px">✅ <b>All right:</b> ${goodT.map(x => `${x.sk.emoji} ${esc(x.sk.name)}`).join(', ')}</div>` : ''}
+      ${wrongT.length ? `<div style="font-size:17px;margin-bottom:8px">💪 <b>Needs practice:</b> ${wrongT.map(x => `${x.sk.emoji} ${esc(x.sk.name)} (${x.right}/${x.n})`).join(', ')}</div>` : ''}
+      ${r.missed.length ? `<div style="font-size:17px"><b>Let's remember these:</b><ol style="margin:6px 0 0 20px;padding:0">${r.missed.map(m => `<li style="margin:4px 0">${esc(m.ask)}<br>✅ <b>${esc(m.a)}</b></li>`).join('')}</ol></div>` : '<div style="font-size:18px">🎉 Every answer was right!</div>'}
+      ${r.missed.length ? `<div style="font-size:16px;margin-top:8px;color:#7a70b0">The next round brings back the ones you missed, and more questions on the topics that need practice.</div>` : ''}
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:12px"><button class="big-btn green nxt">▶ Next round</button><button class="big-btn done">📋 Back</button></div>
+  </div>`);
+  app.append(s);
+  if (pc >= 80) { sfx.fanfare(); confetti(40); } else sfx.correct();
+  const say1 = `Round ${r.round} is finished. You got ${r.right} out of ${r.n}. That is ${pc} percent, grade ${gr.g}. ${gr.word} `
+    + (wrongT.length ? `Let's practise ${wrongT.slice(0, 3).map(x => x.sk.name).join(', ')} in the next round.` : 'Every answer was right! Well done!');
+  say(say1);
+  s.querySelector('.nxt').onclick = () => { sfx.tap(); playFocusRound(); };
+  s.querySelector('.done').onclick = () => { sfx.tap(); map(false); };
 }
 
 function playStep() {
@@ -471,6 +605,7 @@ function map(greet) {
   stopSpeaking();
   document.getElementById('confetti').innerHTML = '';
   if (!gate()) return;
+  if (focusOn()) return focusScreen(greet);
   app.innerHTML = '';
   const s = h('<div class="screen"></div>');
   s.append(topbar(null));
@@ -696,7 +831,7 @@ function pickTopics(skills, n) {
   return out;
 }
 
-async function play({ title, skills, mixed, length, mission, world, examPractice, coverAll, mock, hard, carry }) {
+async function play({ title, skills, mixed, length, mission, world, examPractice, coverAll, mock, hard, carry, focus }) {
   onMap = false;
   stopSpeaking();
   if (!gate()) return;
@@ -710,13 +845,13 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
       const nl = skills.filter(sk => sk.id.startsWith('m-nl-') && sk.id !== 'm-nl-learn');
       if (nl.length) pool.push(...pickTopics(nl, 1));
     }
-  } else if (skills.length > 6) {
+  } else if (skills.length > 6 && !focus) {
     pool = pickTopics(skills, 6);
   }
   store.lastGameSkills = pool.map(sk => sk.id);
   // The very first time number lines come up, start with the "Meet the number line" lesson
   let firstLesson = null;
-  if (pool.some(sk => sk.id.startsWith('m-nl-')) && !store.skills['m-nl-learn']) firstLesson = ALL_SKILLS.find(sk => sk.id === 'm-nl-learn');
+  if (!focus && pool.some(sk => sk.id.startsWith('m-nl-')) && !store.skills['m-nl-learn']) firstLesson = ALL_SKILLS.find(sk => sk.id === 'm-nl-learn');
 
   app.innerHTML = '';
   const s = h(`<div class="screen">
@@ -769,16 +904,26 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
   if (easyMode) for (const sk of skills) gameMisses[sk.id] = 2;
   const firstUp = skills.filter(sk => reteach.includes(sk.id)).slice(0, 3); // asked first, with a worked example
   // every-topic mission: each topic once, none skipped. Practice test: spread across all the exam's topics.
+  // Practice tests and exam focus rounds are "strict": one try, no woven-in extras, no boosts or warm-ups
+  const strict = !!(mock || focus);
+  const focusQueue = focus ? [...focus.queue] : null;
+  const fr = focus ? { round: focus.round, n: 0, right: 0, missed: [], bySkill: {}, byExam: {} } : null;
   const coverQueue = coverAll ? shuffle(skills) : mock ? (sh => Array.from({ length: total }, (_, i) => sh[i % sh.length]))(shuffle(skills)) : null;
   if (mock) toast(`📝 Practice test: ${mock.name}. One try for each question. Do your best!`);
+  if (focus) toast(`📝 Exam Focus round ${focus.round}: ${total} questions. One try each. Do your best!`);
   for (const sk of firstUp) if (!pool.includes(sk)) pool.push(sk);
+  if (focus) firstUp.length = 0;
   const strongest = [...pool].filter(sk => store.skills[sk.id]?.seen >= 3).sort((a, b) => mastery(b.id) - mastery(a.id))[0];
   let missRun = 0;          // wrong answers in a row this game
   let challengeNext = false; // she is on a streak: offer a harder bonus question
 
   while (done < total && count < maxQ && !quit && !sittingUp()) {
-    let sk, mode = 'normal', againItem = null;
-    if (missRun >= 2 && !mock) {
+    let sk, mode = 'normal', againItem = null, focusItem = null;
+    if (focusQueue) {
+      if (!focusQueue.length) break;
+      focusItem = focusQueue.shift(); sk = focusItem.sk;
+      if (focusItem.q) againItem = fromReview({ q: focusItem.q });
+    } else if (missRun >= 2 && !mock) {
       // Two misses in a row: give her an easy win from something she knows well
       sk = [...pool].sort((a, b) => mastery(b.id) - mastery(a.id))[0];
       mode = 'boost';
@@ -806,19 +951,24 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
       sk = chooseSkill(open.length ? open : pool, last);
     }
     timesAsked[sk.id] = (timesAsked[sk.id] || 0) + 1;
-    if (mode === 'normal' && challengeNext && !easyMode && !mock) { mode = 'challenge'; challengeNext = false; }
+    if (mode === 'normal' && challengeNext && !easyMode && !strict) { mode = 'challenge'; challengeNext = false; }
     last = sk.id;
     count++;
     const lvl = skill(sk.id).level;
     // 🌟 Challenge: one level up; at the top level, topics with stretch questions go beyond (unfamiliar words)
     const chLvl = sk.stretch && lvl >= 3 ? 4 : Math.max(2, Math.min(3, lvl + 1));
     const q = againItem ? (mode === 'again' ? fromReview({ q: againItem }) : againItem)
-      : makeQuestion(sk, mode === 'boost' || easyMode ? 1 : mode === 'challenge' ? chLvl : mock ? Math.max(2, Math.min(3, lvl)) : lvl);
+      : makeQuestion(sk, mode === 'boost' || easyMode ? 1 : mode === 'challenge' ? chLvl : strict ? Math.max(2, Math.min(3, lvl)) : lvl);
     if (againItem) { q.skill = sk.id; if (sk.type && !q.type) q.type = sk.type; }
     if (mode === 'again') q.preSay = pick(['Let\'s try that one again!', 'This one came back. You can do it now!', 'Here is that tricky one again. Remember what we learned!']);
     if (mode === 'review') { q.preSay = pick(['Do you remember this one?', 'Memory time! You had this one before.', 'This one came back. Let\'s see if you remember!']); toast('🔁 Memory check!'); }
     else sinceReview++;
     if (mock) { q.tries = 1; q.preSay = count === 1 ? `Practice test time! Listen carefully and do your best. You get one try for each question.` : q.preSay; }
+    if (focus) {
+      q.tries = 1;
+      if (focusItem.again) { q.preSay = pick(['You missed this one last round. Think carefully!', 'This one came back from last round. You can do it now!']); toast('🔁 From last round'); }
+      else if (count === 1) q.preSay = `Round ${focus.round}. Listen carefully, think, then answer. One try for each question.`;
+    }
     if (mode === 'challenge') {
       toast('⭐ Challenge question! Bonus coins! ⭐');
       q.say = 'Challenge time! ' + q.say;
@@ -829,18 +979,18 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
     else sinceCheck++;
     // 📌 Rule / steps reminder: always on screen; said the first time, after a mistake, every 3rd time,
     // and every time for column sums (the steps)
-    const rem = mock ? null : reminderFor(sk.id, q);
+    const rem = strict ? null : reminderFor(sk.id, q);
     if (rem) {
       q.remind = rem.text;
       const n = (remindCount[rem.key] = (remindCount[rem.key] || 0) + 1);
       if (n === 1 || n % 3 === 0 || lastWrongRule === rem.key || /^col/.test(rem.key)) q.remindSay = rem.say;
     }
     // 💡 After a right answer, show WHY (rule-based topics, My World, health and "why" topics); read it out every other time
-    if (!mock && q.explain && (rem || q.whyAlways || /^(w-|p-why|g-whatis|m-steps)/.test(sk.id))) {
+    if ((!mock || focus) && q.explain && (rem || q.whyAlways || /^(w-|p-why|g-whatis|m-steps)/.test(sk.id))) {
       q.why = q.why || q.explain;
       q.whyLabel = q.whyAlways || /^(w-|p-why|g-whatis|m-steps)/.test(sk.id) || /because|means|so |to keep|rule/i.test(q.why) ? 'Why?' : 'Remember:';
       whyCount++;
-      q.whySay = whyCount % 2 === 1;
+      q.whySay = focus ? false : whyCount % 2 === 1; // exam focus: shown, not read out, to keep the pace
     }
     if (mode === 'exam') {
       const d = daysUntil(weaveExam.exam.date);
@@ -852,16 +1002,25 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
     if (q.preSay) { /* break cue already set */ }
     else if (count === 1) q.preSay = `${pick(['Let\'s go', 'Here we go', 'Ready'])}, ${name()}! Remember to listen carefully to every question.`;
     else if (q.listenOnly) q.preSay = pick(['Listening question! Ears ready?', 'Super listening ears on!', 'Listen very carefully to this one.']);
-    else if (count % 3 === 0 && !q.preSay) q.preSay = pick(LISTEN_TIPS);
+    else if (count % 3 === 0 && !q.preSay && !focus) q.preSay = pick(LISTEN_TIPS);
     const res = await runQuestion(q, stage);
     if (quit) break;
     lastWrongRule = rem && !(res.correct && res.firstTry) ? rem.key : null;
     // Memory: a miss comes back later this game and on later days; a first-try right pushes it further away
+    if (focus) {
+      // grade it
+      const ok = res.correct && res.firstTry;
+      fr.n++; if (ok) fr.right++;
+      const bs = (fr.bySkill[sk.id] ||= { n: 0, right: 0 }); bs.n++; if (ok) bs.right++;
+      const be = (fr.byExam[focusItem.exam] ||= { n: 0, right: 0 }); be.n++; if (ok) be.right++;
+      store.focusStats ||= {}; const fs = (store.focusStats[sk.id] ||= { n: 0, right: 0 }); fs.n++; if (ok) fs.right++;
+      if (!ok) fr.missed.push({ s: sk.id, q: plainQ(q), ask: describeQ(q, 200).replace(/ Tap the (answer|words?) that finishes the (sentence|verse)\.| Tap the answer\./, ''), a: answerOf(q).slice(0, 80) });
+    }
     if (!mock && mode !== 'challenge') {
       if (res.correct && res.firstTry) reviewRight(q);
       else {
         reviewMiss(sk, q);
-        if (mode !== 'again' && againQ.length < 4) againQ.push({ sk, q: plainQ(q), at: count + 3 + (Math.random() < 0.5 ? 1 : 0) });
+        if (mode !== 'again' && againQ.length < 4 && !focus) againQ.push({ sk, q: plainQ(q), at: count + 3 + (Math.random() < 0.5 ? 1 : 0) });
       }
     }
     if (againQ.length && !againQ[0].q) againQ.shift();
@@ -879,7 +1038,7 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
       const en = mode === 'exam' ? weaveExam.exam.name : typeof examPractice === 'string' ? examPractice : EXAMS.find(e => examSkills(e).includes(sk))?.name;
       if (en) { dr.examDoneBy ||= {}; dr.examDoneBy[en] = (dr.examDoneBy[en] || 0) + 1; }
     }
-    if (!['challenge', 'exam', 'check', 'again', 'review'].includes(mode) && !mock) {
+    if (!['challenge', 'exam', 'check', 'again', 'review'].includes(mode) && !strict) {
       const tl = (tally[WORLD_OF[sk.id]] ||= { n: 0, right: 0, missed: [] });
       tl.n++;
       if (res.correct && res.firstTry) tl.right++;
@@ -896,7 +1055,7 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
     } else {
       combo = 0;
       if (!extra) done++;
-      if (mode !== 'challenge' && !extra && !mock) {
+      if (mode !== 'challenge' && !extra && !strict) {
         missRun++;
         gameMisses[sk.id] = (gameMisses[sk.id] || 0) + 1;
         if (retry.length < 3) retry.push(sk);
@@ -931,6 +1090,16 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
     } else {
       dr2.areas[wid] = 'pass'; delete dr2.missed[wid];
     }
+  }
+  if (focus) {
+    focusRounds().push({ round: fr.round, n: fr.n, right: fr.right, at: Date.now(), missed: fr.missed, bySkill: fr.bySkill, byExam: fr.byExam });
+    store.focusLast = { d: today(), missed: fr.missed };
+    // each subject's part counts as a practice test for exam readiness
+    store.mocks ||= {};
+    for (const [en, x] of Object.entries(fr.byExam)) if (x.n >= 3) (store.mocks[en] ||= []).push({ d: today(), s: Math.round((x.right / x.n) * 100), n: x.n, right: x.right });
+    save();
+    if (fr.n) return focusResults(fr);
+    return map(false);
   }
   let mockScore = null;
   if (mock) {
@@ -1055,12 +1224,13 @@ function breakScreen(st) {
       <div class="cd" style="font-size:22px;font-weight:700;margin-top:8px"></div>
     </div>
     <div class="go" style="margin-top:14px"></div>
-    <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${allDone && !planDone() ? '' : `<button class="icon-btn" data-a="fun" style="font-size:18px;background:#ff8cc6;color:#fff">🎀 Fun Zone (🎟️ ${store.fun?.tickets ?? 1})</button>`}<button class="icon-btn" data-a="chips" style="font-size:18px">🌶️ Chip Challenge</button><button class="icon-btn" data-a="prog" style="font-size:18px">📈 How am I doing?</button><button class="icon-btn" data-a="parent" style="font-size:18px">👪 Grown-ups</button></div>
+    <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${focusOn() || (allDone && !planDone()) ? '' : `<button class="icon-btn" data-a="fun" style="font-size:18px;background:#ff8cc6;color:#fff">🎀 Fun Zone (🎟️ ${store.fun?.tickets ?? 1})</button>`}${focusOn() ? '' : '<button class="icon-btn" data-a="chips" style="font-size:18px">🌶️ Chip Challenge</button>'}<button class="icon-btn" data-a="prog" style="font-size:18px">📈 How am I doing?</button><button class="icon-btn" data-a="parent" style="font-size:18px">👪 Grown-ups</button></div>
   </div>`);
   app.append(s);
   s.querySelector('[data-a=parent]').onclick = parentGate;
   s.querySelector('[data-a=prog]').onclick = () => { breakShown = false; progressScreen(); };
-  s.querySelector('[data-a=chips]').onclick = () => { breakShown = false; sfx.tap(); openChips(); };
+  const chb = s.querySelector('[data-a=chips]');
+  if (chb) chb.onclick = () => { breakShown = false; sfx.tap(); openChips(); };
   const fzb = s.querySelector('[data-a=fun]');
   if (fzb) fzb.onclick = () => { sfx.tap(); if (funOpen()) breakShown = false; openFunZone(); };
   say(msg);
@@ -1212,6 +1382,7 @@ function openChips() {
 function openFunZone() {
   store.fun ||= {}; store.fun.tickets ??= 1;
   // Rule from Mummy: no Fun Zone until ALL of today's work is finished (tickets can still be won and saved)
+  if (focusOn()) { sfx.wrong(); say('Today is exam practice day. The Fun Zone is closed today.'); return; }
   if (!funOpen()) { sfx.wrong(); say(`The Fun Zone opens at break time, or when you finish all of today's work. Keep going, ${name()}! Your ${store.fun.tickets === 1 ? 'ticket is' : 'tickets are'} saved for later.`); return; }
   if (store.fun.tickets < 1) { sfx.wrong(); say('You need a Fun Zone ticket. Get three stars in a game, or finish today\'s plan, to win one!'); return; }
   store.fun.tickets--; save();
@@ -1316,6 +1487,13 @@ function parentZone() {
   const set = store.settings;
   const st = h(`<div>
     <h2>Settings</h2>
+    <div class="card"><b>📝 Exam Focus</b> — serious exam practice: rounds of questions, one try each, graded after each round. The next round brings back what she missed and gives more questions on her weakest topics. While it is on: no Fun Zone, no Chip Challenge, no free play, no daily mission.
+      <div class="prow"><label><input type="checkbox" data-f="on" ${focusCfg().on ? 'checked' : ''}> Exam Focus on</label> until (and including) <input type="date" data-f="until" value="${esc(focusCfg().until || '')}"> ${focusOn() ? '<b style="color:#2ec27e">● on now</b>' : '<span style="color:#999">● off now</span>'}</div>
+      <div class="prow">Mix <select data-f="mix">${[100, 90, 80, 70, 60, 50].map(n => `<option value="${n}" ${(focusCfg().mix?.['Integrated Studies'] ?? 80) == n ? 'selected' : ''}>${n}% Integrated Studies + ${100 - n}% Reading</option>`).join('')}<option value="other" ${focusCfg().mix && !('Integrated Studies' in focusCfg().mix) ? 'selected' : ''} disabled>other</option></select>
+        Questions per round <select data-f="size">${[10, 15, 20, 25, 30].map(n => `<option ${n == (focusCfg().size || 20) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="prow"><b>Today's rounds:</b> ${focusRounds().length ? focusRounds().map((r, i) => { const pc = Math.round((r.right / r.n) * 100); return `<div style="margin:6px 0">Round ${i + 1}: <b>${r.right}/${r.n} (${pc}%) grade ${gradeOf(pc).g}</b> · ${Object.entries(r.byExam).map(([k, v]) => `${esc(k)} ${v.right}/${v.n}`).join(', ')}${r.missed.length ? `<br><small>Missed: ${r.missed.map(m => `${esc(m.ask)} → <b>${esc(m.a)}</b>`).join(' · ')}</small>` : ''}</div>`; }).join('') : 'none yet'}</div>
+      <div class="prow"><b>Weakest topics so far</b> (exam focus answers): ${(() => { const x = Object.entries(store.focusStats || {}).filter(([, v]) => v.n >= 2).map(([id, v]) => ({ sk: ALL_SKILLS.find(k => k.id === id), p: v.right / v.n, v })).filter(x => x.sk).sort((a, b) => a.p - b.p).slice(0, 8); return x.length ? x.map(y => `${y.sk.emoji} ${esc(y.sk.name)} ${y.v.right}/${y.v.n}`).join(' · ') : 'not enough answers yet'; })()}</div>
+    </div>
     <div class="card">
       <div class="prow">Child's name <input data-k="name" value="${esc(name())}"></div>
       <div class="prow"><label><input type="checkbox" data-k="voiceOn" ${set.voiceOn ? 'checked' : ''}> Ollie talks (voice)</label></div>
@@ -1343,6 +1521,17 @@ function parentZone() {
     </div>
     <p style="color:#666;font-size:14px">All progress is saved only on this tablet.</p>
   </div>`);
+  st.querySelectorAll('[data-f]').forEach(el => {
+    el.onchange = () => {
+      const f = (store.settings.focus ||= { on: false, mix: { 'Integrated Studies': 80, 'Reading & Comprehension': 20 }, size: 20 });
+      const k = el.dataset.f;
+      if (k === 'on') f.on = el.checked;
+      else if (k === 'until') f.until = el.value || null;
+      else if (k === 'size') f.size = Number(el.value);
+      else if (k === 'mix') { const n = Number(el.value); f.mix = { 'Integrated Studies': n, 'Reading & Comprehension': 100 - n }; }
+      delete dayRec().carry; save();
+    };
+  });
   st.querySelectorAll('[data-k]').forEach(el => {
     el.onchange = () => {
       const k = el.dataset.k;

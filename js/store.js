@@ -48,6 +48,11 @@ function load() {
         for (const day of Object.values(out.daily || {})) for (const s of day.sittings || []) if (s.secs >= 1790) s.done = true; }
       out.settings.sit40 = true;
     }
+    // One-time: exam focus for the Integrated Studies exam (Fri 4 Dec): 80% Integrated Studies, 20% Reading, rounds of 20
+    if (!out.settings.focusIS) {
+      out.settings.focus = { on: true, until: '2026-12-04', mix: { 'Integrated Studies': 80, 'Reading & Comprehension': 20 }, size: 20 };
+      out.settings.focusIS = true;
+    }
     return out;
   } catch (e) { return defaults(); }
 }

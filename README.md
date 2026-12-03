@@ -177,3 +177,14 @@ Number Jungle: "Take away in columns (borrowing)" and "Add in columns (carrying)
 herself: decide if she must borrow/carry, tap the tens to borrow (crossed out, small numbers like on paper), then type the ones
 and the tens on a number pad. Ollie explains each step she gets wrong; after 2 tries he shows that step. Level 1 no borrowing,
 level 2 half, level 3 always (including 50 − 26).
+
+## 📝 Exam Focus (serious exam practice, no play)
+Turned on for the Integrated Studies exam (Fri 4 Dec 2026), until the end of 4 Dec. While it is on, the map is replaced by the Exam Focus screen:
+- Rounds of **20 questions: 80% Integrated Studies, 20% Reading & Comprehension** (read-aloud questions are left out because the microphone can't grade them fairly).
+- **One try for each question**, like an exam. A wrong answer shows the right answer and why, then moves on.
+- **Graded after every round:** score, percent and grade (A 90%+, B 80%+, C 70%+, D 60%+, E below), per subject, the topics that were all right, the topics that need practice, and a list of every missed question with its right answer.
+- **The next round is built from her results:** up to 4 questions she missed come back (spread through the round), and the topics she gets wrong most get more questions (max 3 per topic per round). Topics never asked yet are brought in first.
+- Each subject's part of a round counts as a practice test for the exam-readiness meter.
+- **No Fun Zone, no Chip Challenge, no free play and no daily mission** while it is on. Sittings and breaks still apply. Focus days don't roll work over to the next day.
+- Parent Zone → 📝 Exam Focus: on/off, end date, the mix (100/0 to 50/50), questions per round (10–30), every round's score and missed questions, and her weakest topics.
+- About 250 extra Integrated Studies questions from the study guide (limbs, myself, sense organs, plant life cycle, family, animals, groups, food groups, edible plant parts, stoplight foods, food providers).
