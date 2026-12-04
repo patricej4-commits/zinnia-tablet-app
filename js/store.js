@@ -118,6 +118,11 @@ function load() {
       out.settings.breakMinutes = 0;
       out.settings.focusSections1 = true;
     }
+    // One-time (4 Dec 2026): Mummy chooses the subject in the Parent Zone. Start with Maths only.
+    if (!out.settings.focusOnly1) {
+      if (out.settings.focus) { out.settings.focus.only = 'Mathematics'; out.settings.focus.sec = 'Mathematics'; }
+      out.settings.focusOnly1 = true;
+    }
     return out;
   } catch (e) { return defaults(); }
 }

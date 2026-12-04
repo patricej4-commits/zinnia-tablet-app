@@ -389,7 +389,7 @@ function playMock(exam) {
 const focusCfg = () => store.settings.focus || {};
 const focusOn = () => { const f = focusCfg(); return !!(f.on && (!f.until || today() <= f.until)); };
 // Sections (Mummy: "100% Maths, 100% Bible, 100% IT, not mixed"): she picks one section, every round is only that subject
-const focusSections = () => (focusCfg().sections || []).map(n => EXAMS.find(x => x.name === n)).filter(Boolean);
+const focusSections = () => (focusCfg().only ? [focusCfg().only] : focusCfg().sections || []).map(n => EXAMS.find(x => x.name === n)).filter(Boolean);
 const focusSec = () => (focusSections().length ? (focusSections().find(e => e.name === focusCfg().sec) || focusSections()[0]).name : null);
 const focusExams = () => focusSec() ? [{ e: EXAMS.find(x => x.name === focusSec()), pct: 100 }] : Object.entries(focusCfg().mix || {}).map(([n, pct]) => ({ e: EXAMS.find(x => x.name === n), pct })).filter(x => x.e && x.pct > 0);
 // No read-aloud (the microphone can't grade it fairly). If Mummy picked topics, the subject is narrowed to them.
@@ -504,7 +504,7 @@ function sectionScreen(greet) {
   const s = h('<div class="screen"></div>');
   s.append(topbar(null));
   const secs = focusSections();
-  const line = `${greet ? greeting() + ', ' + name() + '! ' : ''}Exam practice time! Pick a subject. Every round is ${focusCfg().size || 20} questions, then I will grade them. Listen carefully, think, then answer. One try for each question.`;
+  const line = `${greet ? greeting() + ', ' + name() + '! ' : ''}Exam practice time! ${secs.length > 1 ? 'Pick a subject.' : `Today we practise ${secs[0]?.name}.`} Every round is ${focusCfg().size || 20} questions, then I will grade them. Listen carefully, think, then answer. One try for each question.`;
   s.append(h(`<div class="hello"><div class="mascot">🦉</div><div class="say" style="flex:1">${esc(line)}</div></div>`));
   for (const e of secs) {
     const rounds = focusAllRounds().filter(r => r.sec === e.name), n = rounds.length + 1;
@@ -1531,7 +1531,7 @@ function parentZone() {
     <div class="card"><b>📝 Exam Focus</b> — serious exam practice: rounds of questions, one try each, graded after each round. The next round brings back what she missed and gives more questions on her weakest topics. While it is on: no Fun Zone, no Chip Challenge, no free play, no daily mission.
       <div class="prow"><label><input type="checkbox" data-f="on" ${focusCfg().on ? 'checked' : ''}> Exam Focus on</label> until (and including) <input type="date" data-f="until" value="${esc(focusCfg().until || '')}"> ${focusOn() ? '<b style="color:#2ec27e">● on now</b>' : '<span style="color:#999">● off now</span>'}</div>
       <div class="prow">Mix <select data-f="mix">${[100, 90, 80, 70, 60, 50].map(n => `<option value="${n}" ${!focusSections().length && (focusCfg().mix?.['Integrated Studies'] ?? 80) == n ? 'selected' : ''}>${n === 100 ? '100% Integrated Studies only (no Reading)' : `${n}% Integrated Studies + ${100 - n}% Reading`}</option>`).join('')}<option value="sections" ${focusSections().length ? 'selected' : ''}>Separate sections: 100% Maths, 100% Bible, 100% IT (she picks one)</option></select>
-        Questions per round <select data-f="size">${[10, 15, 20, 25, 30].map(n => `<option ${n == (focusCfg().size || 20) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        ${focusSections().length || focusCfg().sections ? `Subject <select data-f="only">${[['', 'Let her choose (all 3)'], ['Mathematics', 'Maths only (100%)'], ['Bible', 'Bible only (100%)'], ['Information Technology', 'IT only (100%)']].map(([v, t]) => `<option value="${v}" ${(focusCfg().only || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select> ` : ''}Questions per round <select data-f="size">${[10, 15, 20, 25, 30].map(n => `<option ${n == (focusCfg().size || 20) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       ${focusCfg().topics?.length ? `<div class="prow"><label><input type="checkbox" data-f="topicsOn" ${focusCfg().topicsOn !== false ? 'checked' : ''}> Only these Integrated Studies topics: ${focusCfg().topics.map(id => ALL_SKILLS.find(k => k.id === id)).filter(Boolean).map(sk => `${sk.emoji} ${esc(sk.name)}`).join(', ')}</label> <small>(untick for all Integrated Studies topics)</small></div>` : ''}
       <div class="prow"><b>Today's rounds:</b> ${focusAllRounds().length ? focusAllRounds().map((r, i) => { const pc = Math.round((r.right / r.n) * 100); return `<div style="margin:6px 0">${r.sec ? esc(r.sec) + ' ' : ''}Round ${focusAllRounds().slice(0, i + 1).filter(x => x.sec === r.sec).length}: <b>${r.right}/${r.n} (${pc}%) grade ${gradeOf(pc).g}</b> · ${Object.entries(r.byExam).map(([k, v]) => `${esc(k)} ${v.right}/${v.n}`).join(', ')}${r.missed.length ? `<br><small>Missed: ${r.missed.map(m => `${esc(m.ask)} → <b>${esc(m.a)}</b>`).join(' · ')}</small>` : ''}</div>`; }).join('') : 'none yet'}</div>
       <div class="prow"><b>Weakest topics so far</b> (exam focus answers): ${(() => { const x = Object.entries(store.focusStats || {}).filter(([, v]) => v.n >= 2).map(([id, v]) => ({ sk: ALL_SKILLS.find(k => k.id === id), p: v.right / v.n, v })).filter(x => x.sk).sort((a, b) => a.p - b.p).slice(0, 8); return x.length ? x.map(y => `${y.sk.emoji} ${esc(y.sk.name)} ${y.v.right}/${y.v.n}`).join(' · ') : 'not enough answers yet'; })()}</div>
@@ -1571,6 +1571,7 @@ function parentZone() {
       else if (k === 'topicsOn') f.topicsOn = el.checked;
       else if (k === 'until') f.until = el.value || null;
       else if (k === 'size') f.size = Number(el.value);
+      else if (k === 'only') { f.only = el.value || null; if (f.only) f.sec = f.only; }
       else if (k === 'mix' && el.value === 'sections') { f.sections = ['Mathematics', 'Bible', 'Information Technology']; f.sec = 'Mathematics'; }
       else if (k === 'mix') { const n = Number(el.value); f.mix = { 'Integrated Studies': n, 'Reading & Comprehension': 100 - n }; delete f.sections; }
       delete dayRec().carry; save();
