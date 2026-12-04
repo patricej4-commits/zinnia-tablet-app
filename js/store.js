@@ -85,6 +85,12 @@ function load() {
       if (f && f.topics) for (const t of ['w-mebook', 'w-animalbook']) if (!f.topics.includes(t)) f.topics.push(t);
       out.settings.focusBooks1 = true;
     }
+    // One-time (4 Dec 2026): add her teacher's study notes (plants, family, school, animals) to the rounds
+    if (!out.settings.focusTeacher1) {
+      const f = out.settings.focus;
+      if (f && f.topics) for (const t of ['w-tplants', 'w-tfamily', 'w-school', 'w-tanimals']) if (!f.topics.includes(t)) f.topics.push(t);
+      out.settings.focusTeacher1 = true;
+    }
     return out;
   } catch (e) { return defaults(); }
 }
