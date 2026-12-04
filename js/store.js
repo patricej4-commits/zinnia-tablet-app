@@ -91,6 +91,18 @@ function load() {
       if (f && f.topics) for (const t of ['w-tplants', 'w-tfamily', 'w-school', 'w-tanimals']) if (!f.topics.includes(t)) f.topics.push(t);
       out.settings.focusTeacher1 = true;
     }
+    // One-time (4 Dec 2026): Mummy: all Integrated Studies exam topics (every study guide area and every teacher PDF), no breaks
+    if (!out.settings.focusAllIS1) {
+      out.settings.focus ||= { on: true, size: 20 };
+      out.settings.focus.on = true;
+      if (!out.settings.focus.until || out.settings.focus.until < '2026-12-04') out.settings.focus.until = '2026-12-04';
+      out.settings.focus.mix = { 'Integrated Studies': 100 };
+      out.settings.focus.topics = ['w-tplants', 'w-plants', 'w-plantcycle', 'w-plantbook', 'w-tfamily', 'w-family', 'w-school', 'w-groups',
+        'w-limbs', 'w-body', 'w-senses', 'w-organs', 'w-mebook', 'w-tanimals', 'w-animals', 'w-animalbook'];
+      out.settings.focus.topicsOn = true;
+      out.settings.breakMinutes = 0;
+      out.settings.focusAllIS1 = true;
+    }
     return out;
   } catch (e) { return defaults(); }
 }
