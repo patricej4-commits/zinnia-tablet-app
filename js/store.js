@@ -79,6 +79,12 @@ function load() {
       if (f && f.topics && f.topics.includes('w-plants') && !f.topics.includes('w-plantbook')) f.topics.push('w-plantbook');
       out.settings.focusPlants2 = true;
     }
+    // One-time (4 Dec 2026): add her Discovering Myself and Discovering Animals book pages to the rounds
+    if (!out.settings.focusBooks1) {
+      const f = out.settings.focus;
+      if (f && f.topics) for (const t of ['w-mebook', 'w-animalbook']) if (!f.topics.includes(t)) f.topics.push(t);
+      out.settings.focusBooks1 = true;
+    }
     return out;
   } catch (e) { return defaults(); }
 }

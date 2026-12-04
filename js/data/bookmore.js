@@ -1,0 +1,85 @@
+// More pages from Discovering God's World (Abeka), sent by her mother (4 Dec 2026).
+// "Discovering Myself" (hair, eyes, nose, taste, five senses) and "Discovering Animals" (babies, hatching, pouches, turtle, owl).
+export const BOOK_MORE = {
+  'w-mebook': [
+    // My Hair Grows
+    ['All hair grows out of the skin from...', 'roots', ['leaves', 'seeds'], 'All hair grows out of the skin from roots.', '💇‍♀️'],
+    ['Where are the hair roots?', 'below the skin', ['on top of the head', 'in the hair brush'], 'The hair roots are below the skin.', '💇‍♀️'],
+    ['What brings food to the hair roots to help the hair grow?', 'the blood', ['the shampoo', 'the comb'], 'The blood brings food to the hair roots to help the hair grow.', '🩸'],
+    ['When my hair grows, the roots push the hair up to make it...', 'longer', ['shorter', 'curly'], 'When my hair grows, the roots push the hair up to make it longer.', '📏'],
+    ['In the hair picture, the tubes that carry blood are called...', 'blood vessels', ['oil glands', 'hairs'], 'Blood vessels carry blood. They bring food to the hair root.', '🩸'],
+    ['In the hair picture, which part makes oil for the hair?', 'oil gland', ['muscle', 'blood vessels'], 'The oil gland is next to the hair. It makes oil.', '💧'],
+    ['In the hair picture, the little pocket the hair grows in is called the...', 'follicle', ['muscle', 'nostril'], 'The hair grows in a little pocket called the follicle.', '💇‍♀️'],
+    // I Take Care of My Eyes
+    ['God expects me to be wise and take good care of...', 'what He has given me', ['nothing', 'only my toys'], 'God expects me to be wise and take good care of what He has given me.', '🙏'],
+    ['Should I rub my eyes?', 'no', ['yes'], 'I should not rub my eyes.', '👀'],
+    ['Should I run with sharp things in my hands?', 'no', ['yes'], 'I should not run with sharp things in my hands, like scissors or pencils.', '✂️'],
+    ['Where should I read?', 'where there is plenty of light', ['in the dark', 'under the blanket with no light'], 'I should read where there is plenty of light.', '💡'],
+    ['Which of these is a good way to take care of my eyes?', 'read where there is plenty of light', ['rub my eyes', 'run with scissors'], 'I take care of my eyes: I do not rub them, I do not run with sharp things, and I read where there is plenty of light.', '👀'],
+    // My Nose — Smelling and Breathing
+    ['Mummy just made a chocolate cake. I did not see it, but I can tell. How?', 'my nose told me', ['my ears told me', 'my hands told me'], 'My nose told me! I can smell the cake.', '🎂'],
+    ['The holes in my nose are called...', 'nostrils', ['nails', 'taste buds'], 'The holes in my nose are called nostrils.', '👃'],
+    ['With my nostrils I smell and...', 'breathe', ['see', 'hear'], 'With my nostrils I smell and breathe.', '👃'],
+    ['When I have a cold and cannot use my nose, how can I breathe?', 'with my mouth', ['with my ears', 'with my eyes'], 'God gave me another way to breathe when I can\'t use my nose. I use my mouth.', '🤧'],
+    ['Why do I sneeze?', 'to get rid of dust', ['to see better', 'to grow taller'], 'Sometimes I sneeze. It helps my nose get rid of dust.', '🤧'],
+    // Taste buds
+    ['What did God put on my tongue so I can taste?', 'taste buds', ['nostrils', 'hair roots'], 'God put taste buds on my tongue.', '👅'],
+    ['My tongue tells me if I am eating something sour, salty, bitter, or...', 'sweet', ['loud', 'soft'], 'My tongue tells me if I am eating something sour, salty, bitter, or sweet.', '👅'],
+    ['How does a lemon taste?', 'sour', ['sweet', 'salty'], 'A lemon tastes sour.', '🍋'],
+    ['How do french fries taste?', 'salty', ['sour', 'bitter'], 'French fries taste salty.', '🍟'],
+    ['How do cookies taste?', 'sweet', ['sour', 'bitter'], 'Cookies taste sweet.', '🍪'],
+    ['How does dark chocolate taste?', 'bitter', ['salty', 'sour'], 'Dark chocolate tastes bitter.', '🍫'],
+    ['Which food is sour?', 'lemon', ['cookies', 'french fries'], 'A lemon is sour.', '🍋'],
+    ['Which food is salty?', 'french fries', ['lemon', 'cookies'], 'French fries are salty.', '🍟'],
+    // Five senses
+    ['How many senses did God give me?', 'five', ['two', 'ten'], 'God gave me five senses. I can see, hear, smell, taste, and feel.', '🖐️'],
+    ['God gave me five senses. I can see, hear, smell, taste, and...', 'feel', ['fly', 'sing'], 'I can see, hear, smell, taste, and feel.', '🖐️'],
+    ['Which sense do I use my eyes for?', 'sight', ['hearing', 'taste'], 'My eyes are for sight. I see with my eyes.', '👀'],
+    ['Which sense do I use my ears for?', 'hearing', ['smell', 'sight'], 'My ears are for hearing.', '👂'],
+    ['Which sense do I use my nose for?', 'smell', ['taste', 'feeling'], 'My nose is for smell.', '👃'],
+    ['Which sense do I use my mouth and tongue for?', 'taste', ['sight', 'hearing'], 'My mouth and tongue are for taste.', '👅'],
+    ['Which sense do I use my hands and skin for?', 'feeling', ['smell', 'hearing'], 'My hands and skin are for feeling (touch).', '✋'],
+  ],
+  'w-animalbook': [
+    // Babies that are born
+    ['Baby kangaroos and opossums live in their mother\'s...', 'pouch', ['nest', 'shell'], 'God gave kangaroo and opossum mothers a pouch. The tiny babies live in it and stay safe and warm.', '🦘'],
+    ['Could baby kangaroos live if God had not given their mothers a pouch?', 'no', ['yes'], 'No. The babies are very tiny when they are born. They need the pouch to stay safe, warm and fed.', '🦘'],
+    ['Will a baby bat grow up to be a mouse?', 'no', ['yes'], 'No. A baby bat grows up to be a bat.', '🦇'],
+    ['Does a baby opossum live in a pouch?', 'yes', ['no'], 'Yes. A baby opossum lives in its mother\'s pouch.', '🐀'],
+    ['Who teaches animals?', 'God', ['the farmer', 'the teacher'], 'God teaches animals what they need to know.', '🙏'],
+    ['Animals that are born drink ___ from their mothers.', 'milk', ['water', 'juice'], 'Animals that are born drink milk from their mothers.', '🍼'],
+    ['Their ___ will look after them.', 'mothers', ['friends', 'neighbours'], 'Their mothers will look after them.', '🐄'],
+    // Babies that hatch
+    ['Some animals ___ from eggs.', 'hatch', ['jump', 'swim'], 'Some animals hatch from eggs.', '🐣'],
+    ['Are all eggs the same size?', 'no, each animal has a different sized egg', ['yes, all eggs are the same'], 'Each animal has a different sized egg. Some eggs are different colours.', '🥚'],
+    ['Do most baby animals that hatch from eggs drink milk?', 'no, they eat other things', ['yes, they drink milk'], 'Most baby animals that hatch from eggs do not drink milk. They eat other things.', '🐣'],
+    ['What colour were the robin\'s eggs in the book?', 'blue', ['red', 'black'], 'The robin\'s eggs were blue. Baby robins hatched and grew into robins.', '🐦'],
+    ['A baby robin hatches from an egg and grows into a...', 'robin', ['duck', 'turtle'], 'Robin eggs, then baby robins in the nest, then a grown robin.', '🐦'],
+    ['A baby turtle hatches from an egg and grows into a...', 'turtle', ['frog', 'bird'], 'A turtle egg, then a baby turtle, then a big turtle.', '🐢'],
+    ['A chick grows up to be a...', 'chicken', ['duck', 'frog'], 'A chick grows up to be a chicken.', '🐥'],
+    ['A duckling grows up to be a...', 'duck', ['chicken', 'turtle'], 'A duckling grows up to be a duck.', '🦆'],
+    ['A tadpole grows up to be a...', 'frog', ['fish', 'duck'], 'A tadpole grows up to be a frog. It does not look like its mother when it is young!', '🐸'],
+    ['A baby alligator grows up to be an...', 'alligator', ['frog', 'turtle'], 'A baby alligator grows up to be an alligator.', '🐊'],
+    ['Which baby hatches from an egg?', 'chick', ['kitten', 'fawn'], 'A chick hatches from an egg. Kittens and fawns are born.', '🐣'],
+    // Babies grow
+    ['All babies need to...', 'grow', ['fly', 'sleep all day'], 'All babies need to grow.', '🌱'],
+    ['When babies are grown, they will look just like their...', 'parents', ['friends', 'neighbours'], 'They will change as they grow, but they will always look just like their parents after they are grown.', '👪'],
+    ['A cat\'s babies are called...', 'kittens', ['puppies', 'fawns'], 'A mother cat has kittens.', '🐱'],
+    ['A deer\'s baby is called a...', 'fawn', ['kitten', 'chick'], 'A mother deer has a fawn.', '🦌'],
+    ['Which baby belongs to the mother rabbit?', 'baby rabbit', ['fawn', 'kitten'], 'A mother rabbit has baby rabbits (bunnies).', '🐰'],
+    ['Which baby belongs to the mother fox?', 'baby foxes', ['kittens', 'ducklings'], 'A mother fox has baby foxes.', '🦊'],
+    ['Some animals change very much. They do not look like their mother at all when they are...', 'young', ['old', 'asleep'], 'Some animals change very much. They do not look like their mother at all when they are young.', '🐸'],
+    ['Which baby does NOT look like its mother at all when it is young?', 'tadpole', ['kitten', 'duckling'], 'A tadpole does not look like a frog at all when it is young.', '🐸'],
+    ['A baby kangaroo is born very...', 'tiny', ['big', 'tall'], 'A baby kangaroo is very tiny when it is born. It lives in its mother\'s pouch.', '🦘'],
+    // Turtle — Do you remember? (page 73)
+    ['A turtle is very ___.', 'slow', ['fast'], 'A turtle is very slow.', '🐢'],
+    ['His ___ protects him.', 'shell', ['hair'], 'A turtle\'s shell protects him.', '🐢'],
+    ['Baby turtles ___.', 'hatch from eggs', ['are born'], 'Baby turtles hatch from eggs.', '🐢'],
+    ['A water turtle has ___.', 'webbed feet or flippers', ['blunt claws'], 'A water turtle has webbed feet or flippers to swim.', '🐢'],
+    // Owl (page 77)
+    ['The owl grabs his dinner with his ___ and carries it back to his nest.', 'talons', ['flippers', 'webbed feet'], 'The owl grabs his dinner with his talons and carries it back to his nest. Talons are sharp, strong claws.', '🦉'],
+    ['What is wrong with the owl in the picture? He has...', 'duck feet instead of talons', ['too many feathers', 'two eyes'], 'The owl has webbed duck feet! He could not grab his dinner. God gave the owl talons.', '🦉'],
+    ['Could an owl live with duck feet?', 'no, he could not grab his dinner', ['yes, it would be easy'], 'No. Webbed feet cannot grab. The owl needs his talons to catch his dinner.', '🦉'],
+    ['What special things did God give the owl to help him live?', 'sharp talons', ['flippers', 'a pouch'], 'God gave the owl sharp talons to grab his dinner, and wings to fly.', '🦉'],
+  ],
+};
