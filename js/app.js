@@ -389,7 +389,13 @@ function playMock(exam) {
 const focusCfg = () => store.settings.focus || {};
 const focusOn = () => { const f = focusCfg(); return !!(f.on && (!f.until || today() <= f.until)); };
 const focusExams = () => Object.entries(focusCfg().mix || {}).map(([n, pct]) => ({ e: EXAMS.find(x => x.name === n), pct })).filter(x => x.e && x.pct > 0);
-const focusPool = e => examSkills(e).filter(sk => sk.type !== 'read'); // no read-aloud (the microphone can't grade it fairly)
+// No read-aloud (the microphone can't grade it fairly). If Mummy picked topics, the subject is narrowed to them.
+const focusPool = e => {
+  const all = examSkills(e).filter(sk => sk.type !== 'read');
+  const t = focusCfg().topicsOn !== false && focusCfg().topics;
+  const only = t ? all.filter(sk => t.includes(sk.id)) : [];
+  return only.length ? only : all;
+};
 const focusRounds = () => (dayRec().focus ||= []);
 const focusStat = id => store.focusStats?.[id] || { n: 0, right: 0 };
 function gradeOf(pct) {
@@ -468,6 +474,7 @@ function focusScreen(greet) {
     <h3>📝 Exam Focus</h3>
     <div style="font-size:18px;margin-bottom:6px">${parts.map(x => `${x.e.emoji} <b>${esc(x.e.name)}</b> ${x.pct}%`).join(' &nbsp;+&nbsp; ')}</div>
     ${nextIs ? `<div style="font-size:16px;color:#7a70b0;margin-bottom:8px">${esc(nextIs)}</div>` : ''}
+    ${focusCfg().topicsOn !== false && focusCfg().topics?.length ? `<div style="font-size:17px;margin-bottom:8px">🎯 <b>Today's topics:</b> ${focusCfg().topics.map(id => ALL_SKILLS.find(k => k.id === id)).filter(Boolean).map(sk => `${sk.emoji} ${esc(sk.name)}`).join(', ')}</div>` : ''}
     <div style="font-size:17px;margin-bottom:8px">${focusCfg().size || 20} questions a round · one try each · graded at the end · the next round practises what she got wrong</div>
     ${rounds.length ? `<table class="ptable" style="margin:6px 0 10px;font-size:16px"><tr><th>Round</th><th>Score</th><th>Grade</th></tr>${rounds.map((r, i) => { const pc = Math.round((r.right / r.n) * 100), gr = gradeOf(pc); return `<tr><td>${i + 1}</td><td>${r.right}/${r.n} (${pc}%)</td><td>${gr.emo} ${gr.g}</td></tr>`; }).join('')}</table>` : ''}
     ${weak.length ? `<div style="font-size:17px;margin-bottom:10px;background:#fff3d6;border-radius:12px;padding:6px 10px">💪 <b>Practising more:</b> ${weak.map(sk => `${sk.emoji} ${esc(sk.name)}`).join(', ')}</div>` : ''}
@@ -1492,6 +1499,7 @@ function parentZone() {
       <div class="prow"><label><input type="checkbox" data-f="on" ${focusCfg().on ? 'checked' : ''}> Exam Focus on</label> until (and including) <input type="date" data-f="until" value="${esc(focusCfg().until || '')}"> ${focusOn() ? '<b style="color:#2ec27e">● on now</b>' : '<span style="color:#999">● off now</span>'}</div>
       <div class="prow">Mix <select data-f="mix">${[100, 90, 80, 70, 60, 50].map(n => `<option value="${n}" ${(focusCfg().mix?.['Integrated Studies'] ?? 80) == n ? 'selected' : ''}>${n}% Integrated Studies + ${100 - n}% Reading</option>`).join('')}<option value="other" ${focusCfg().mix && !('Integrated Studies' in focusCfg().mix) ? 'selected' : ''} disabled>other</option></select>
         Questions per round <select data-f="size">${[10, 15, 20, 25, 30].map(n => `<option ${n == (focusCfg().size || 20) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      ${focusCfg().topics?.length ? `<div class="prow"><label><input type="checkbox" data-f="topicsOn" ${focusCfg().topicsOn !== false ? 'checked' : ''}> Only these Integrated Studies topics: ${focusCfg().topics.map(id => ALL_SKILLS.find(k => k.id === id)).filter(Boolean).map(sk => `${sk.emoji} ${esc(sk.name)}`).join(', ')}</label> <small>(untick for all Integrated Studies topics)</small></div>` : ''}
       <div class="prow"><b>Today's rounds:</b> ${focusRounds().length ? focusRounds().map((r, i) => { const pc = Math.round((r.right / r.n) * 100); return `<div style="margin:6px 0">Round ${i + 1}: <b>${r.right}/${r.n} (${pc}%) grade ${gradeOf(pc).g}</b> · ${Object.entries(r.byExam).map(([k, v]) => `${esc(k)} ${v.right}/${v.n}`).join(', ')}${r.missed.length ? `<br><small>Missed: ${r.missed.map(m => `${esc(m.ask)} → <b>${esc(m.a)}</b>`).join(' · ')}</small>` : ''}</div>`; }).join('') : 'none yet'}</div>
       <div class="prow"><b>Weakest topics so far</b> (exam focus answers): ${(() => { const x = Object.entries(store.focusStats || {}).filter(([, v]) => v.n >= 2).map(([id, v]) => ({ sk: ALL_SKILLS.find(k => k.id === id), p: v.right / v.n, v })).filter(x => x.sk).sort((a, b) => a.p - b.p).slice(0, 8); return x.length ? x.map(y => `${y.sk.emoji} ${esc(y.sk.name)} ${y.v.right}/${y.v.n}`).join(' · ') : 'not enough answers yet'; })()}</div>
     </div>
@@ -1527,6 +1535,7 @@ function parentZone() {
       const f = (store.settings.focus ||= { on: false, mix: { 'Integrated Studies': 80, 'Reading & Comprehension': 20 }, size: 20 });
       const k = el.dataset.f;
       if (k === 'on') f.on = el.checked;
+      else if (k === 'topicsOn') f.topicsOn = el.checked;
       else if (k === 'until') f.until = el.value || null;
       else if (k === 'size') f.size = Number(el.value);
       else if (k === 'mix') { const n = Number(el.value); f.mix = { 'Integrated Studies': n, 'Reading & Comprehension': 100 - n }; }

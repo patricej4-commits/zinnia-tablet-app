@@ -55,6 +55,13 @@ function load() {
     }
     // One-time (4 Dec 2026): breaks turned off at Mummy's request
     if (!out.settings.noBreak1) { out.settings.breakMinutes = 0; out.settings.noBreak1 = true; }
+    // One-time (4 Dec 2026): Mummy's topics for the Integrated Studies exam: groups, limbs, senses & organs, plants, family
+    if (!out.settings.focusTopics1) {
+      out.settings.focus ||= { on: true, until: '2026-12-04', mix: { 'Integrated Studies': 80, 'Reading & Comprehension': 20 }, size: 20 };
+      out.settings.focus.topics = ['w-groups', 'w-limbs', 'w-body', 'w-senses', 'w-organs', 'w-plants', 'w-plantcycle', 'w-family'];
+      out.settings.focus.topicsOn = true;
+      out.settings.focusTopics1 = true;
+    }
     return out;
   } catch (e) { return defaults(); }
 }
