@@ -219,11 +219,7 @@ const ADD = [
   ['4 + 5 = ? Start at 4. Count on 5.', '9', ['8', '1'], 'Start at 4, count on 5: 5, 6, 7, 8, 9.', NL(0, 14, [[4, 5], [5, 6], [6, 7], [7, 8], [8, 9]])],
   ['8 − 2 = ? Start at 8. Count back 2.', '6', ['10', '5'], 'Start at 8, count back 2: 7, 6.', NL(0, 14, [[8, 7], [7, 6]])],
   ['10 + 7 = ?', '17', ['3', '18'], '10 + 7 = 17.', NL(0, 20)],
-  ['20 + 7 = ?', '27', ['13', '17'], '20 + 7 = 27.', '➕'],
   ['20 − 5 = ?', '15', ['25', '5'], '20 − 5 = 15.', '➖'],
-  ['44 − ___ = 40', '4', ['44', '40'], '44 − 4 = 40.', '➖'],
-  ['35 − ___ = 30', '5', ['3', '30'], '35 − 5 = 30.', '➖'],
-  ['I start with a number and take away 7. I am left with 14. What did I start with?', '21', ['7', '14'], 'Go backwards: 14 + 7 = 21. Check: 21 − 7 = 14.', NL(10, 25)],
   // Number bonds and bar models (pp 89, 98)
   ['We use number bonds and bar models to show the ___ that make up a whole number.', 'parts', ['colours', 'shapes'], 'They show the parts that make up a whole.', BOND(7, 3, 4)],
   ['Complete the number bond.', '1', ['13', '2'], '6 + 1 = 7.', BOND(7, 6, null)],
