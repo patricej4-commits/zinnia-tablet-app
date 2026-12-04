@@ -62,6 +62,17 @@ function load() {
       out.settings.focus.topicsOn = true;
       out.settings.focusTopics1 = true;
     }
+    // One-time (4 Dec 2026): Mummy: only Integrated Studies, only plants (parts, cycle, stages, importance), no breaks
+    if (!out.settings.focusPlants1) {
+      out.settings.focus ||= { on: true, until: '2026-12-04', size: 20 };
+      out.settings.focus.on = true;
+      if (!out.settings.focus.until || out.settings.focus.until < '2026-12-04') out.settings.focus.until = '2026-12-04';
+      out.settings.focus.mix = { 'Integrated Studies': 100 };
+      out.settings.focus.topics = ['w-plants', 'w-plantcycle'];
+      out.settings.focus.topicsOn = true;
+      out.settings.breakMinutes = 0;
+      out.settings.focusPlants1 = true;
+    }
     return out;
   } catch (e) { return defaults(); }
 }
