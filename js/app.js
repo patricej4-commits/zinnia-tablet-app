@@ -394,7 +394,7 @@ const focusSec = () => (focusSections().length ? (focusSections().find(e => e.na
 const focusExams = () => focusSec() ? [{ e: EXAMS.find(x => x.name === focusSec()), pct: 100 }] : Object.entries(focusCfg().mix || {}).map(([n, pct]) => ({ e: EXAMS.find(x => x.name === n), pct })).filter(x => x.e && x.pct > 0);
 // No read-aloud (the microphone can't grade it fairly). If Mummy picked topics, the subject is narrowed to them.
 const focusPool = e => {
-  const all = examSkills(e).filter(sk => sk.type !== 'read' && sk.id !== 'm-nl-learn');
+  const all = examSkills(e).filter(sk => sk.type !== 'read' && !['m-nl-learn', 'm-coladd', 'm-colsub'].includes(sk.id));
   const t = !focusSec() && focusCfg().topicsOn !== false && focusCfg().topics;
   const only = t ? all.filter(sk => t.includes(sk.id)) : [];
   return only.length ? only : all;
