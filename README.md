@@ -185,6 +185,7 @@ Turned on for the Integrated Studies exam (Fri 4 Dec 2026), until the end of 4 D
 - **Graded after every round:** score, percent and grade (A 90%+, B 80%+, C 70%+, D 60%+, E below), per subject, the topics that were all right, the topics that need practice, and a list of every missed question with its right answer.
 - **The next round is built from her results:** up to 4 questions she missed come back (spread through the round), and the topics she gets wrong most get more questions (max 3 per topic per round). Topics never asked yet are brought in first.
 - Each subject's part of a round counts as a practice test for the exam-readiness meter.
-- **No Fun Zone, no Chip Challenge, no free play and no daily mission** while it is on. Sittings and breaks still apply. Focus days don't roll work over to the next day.
+- **No Fun Zone, no Chip Challenge, no free play and no daily mission** while it is on. Focus days don't roll work over to the next day.
 - Parent Zone → 📝 Exam Focus: on/off, end date, the mix (100/0 to 50/50), questions per round (10–30), every round's score and missed questions, and her weakest topics.
 - About 250 extra Integrated Studies questions from the study guide (limbs, myself, sense organs, plant life cycle, family, animals, groups, food groups, edible plant parts, stoplight foods, food providers).
+- **Breaks are off** (from 4 Dec 2026, Mummy's request): Parent Zone → "Break between: No breaks (no time limit)" means no sitting timer at all, so a round is never cut off. Pick a break length there to turn sittings and breaks back on.

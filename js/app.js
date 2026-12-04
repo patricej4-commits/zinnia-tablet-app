@@ -64,7 +64,8 @@ let timing = false;   // true while she is in the game (not on the start, break 
 let breakShown = false;
 function startClock() {}   // time is counted by the sitting ticker below
 function stopClock() {}
-const sitLimit = () => (store.settings.sittingMinutes || 0) * 60;
+// Breaks turned off ("No break") = no sitting timer at all: she can keep going without being stopped
+const sitLimit = () => (store.settings.breakMinutes === 0 ? 0 : (store.settings.sittingMinutes || 0) * 60);
 const sittings = () => (dayRec().sittings ||= []);
 // A sitting's own limit: the normal length + any extra minutes added because she was struggling
 const limOf = c => sitLimit() + (c?.ext || 0) * 60;
@@ -1507,7 +1508,7 @@ function parentZone() {
       <div class="prow"><label><input type="checkbox" data-k="extraNumberLines" ${set.extraNumberLines ? 'checked' : ''}> Extra number line practice in every Today's Adventure</label></div>
       <div class="prow">Each sitting <select data-k="sittingMinutes">${[0, 15, 20, 25, 30, 40, 45].map(n => `<option value="${n}" ${n == set.sittingMinutes ? 'selected' : ''}>${n ? n + ' minutes' : 'No limit'}</option>`).join('')}</select>
         Sittings a day <select data-k="sittingsPerDay">${[2, 3, 4, 5, 6, 8].map(n => `<option ${n == set.sittingsPerDay ? 'selected' : ''}>${n}</option>`).join('')}</select>
-        Break between <select data-k="breakMinutes">${[0, 15, 30, 45, 60, 90].map(n => `<option value="${n}" ${n == set.breakMinutes ? 'selected' : ''}>${n ? n + ' min' : 'No break'}</option>`).join('')}</select></div>
+        Break between <select data-k="breakMinutes">${[0, 15, 30, 45, 60, 90].map(n => `<option value="${n}" ${n == set.breakMinutes ? 'selected' : ''}>${n ? n + ' min' : 'No breaks (no time limit)'}</option>`).join('')}</select></div>
       <div class="prow"><label><input type="checkbox" data-k="rollover" ${set.rollover !== false ? 'checked' : ''}> Roll over: anything not finished yesterday is added to today (done first). Only one day's worth carries over; 25+ topics adds an extra sitting.</label>
         <br><small>Today: ${(() => { const c = carryInfo(); return c.topics.length || Object.keys(c.exam).length ? `${c.topics.length} topics (${carryLeft().length} still to do)${Object.keys(c.exam).length ? ', exam practice: ' + Object.entries(c.exam).map(([k, v]) => k + ' +' + v).join(', ') : ''}${c.missedDay ? ' · she did not play yesterday' : ''}` : 'nothing carried over'; })()}</small></div>
       <div class="prow"><label><input type="checkbox" data-k="extendOnStruggle" ${set.extendOnStruggle !== false ? 'checked' : ''}> Longer sittings and a longer day when she struggles: if she gets under 70% right first time in a sitting, that sitting is stretched by 10 minutes (15 minutes if under 50%). Over the whole day (20+ answers), under 70% adds 1 extra sitting, under 50% adds 2. The extra time is spent on the topics she got wrong.</label>

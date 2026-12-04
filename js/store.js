@@ -53,6 +53,8 @@ function load() {
       out.settings.focus = { on: true, until: '2026-12-04', mix: { 'Integrated Studies': 80, 'Reading & Comprehension': 20 }, size: 20 };
       out.settings.focusIS = true;
     }
+    // One-time (4 Dec 2026): breaks turned off at Mummy's request
+    if (!out.settings.noBreak1) { out.settings.breakMinutes = 0; out.settings.noBreak1 = true; }
     return out;
   } catch (e) { return defaults(); }
 }
