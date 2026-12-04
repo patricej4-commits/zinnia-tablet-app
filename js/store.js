@@ -108,6 +108,16 @@ function load() {
       if (out.settings.focus) { out.settings.focus.on = true; out.settings.focus.mix = { 'Integrated Studies': 100 }; }
       out.settings.focusNoRead1 = true;
     }
+    // One-time (4 Dec 2026): Integrated Studies is done. Mummy: separate sections, 100% Maths, 100% Bible, 100% IT (not mixed), Maths first
+    if (!out.settings.focusSections1) {
+      out.settings.focus ||= { size: 20 };
+      out.settings.focus.on = true;
+      out.settings.focus.until = '2026-12-08';
+      out.settings.focus.sections = ['Mathematics', 'Bible', 'Information Technology'];
+      out.settings.focus.sec = 'Mathematics';
+      out.settings.breakMinutes = 0;
+      out.settings.focusSections1 = true;
+    }
     return out;
   } catch (e) { return defaults(); }
 }
