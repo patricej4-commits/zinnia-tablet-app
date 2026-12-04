@@ -73,6 +73,12 @@ function load() {
       out.settings.breakMinutes = 0;
       out.settings.focusPlants1 = true;
     }
+    // One-time (4 Dec 2026): add her Discovering Plants book pages (94–109) to the plant rounds
+    if (!out.settings.focusPlants2) {
+      const f = out.settings.focus;
+      if (f && f.topics && f.topics.includes('w-plants') && !f.topics.includes('w-plantbook')) f.topics.push('w-plantbook');
+      out.settings.focusPlants2 = true;
+    }
     return out;
   } catch (e) { return defaults(); }
 }

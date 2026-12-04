@@ -1022,7 +1022,7 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
       const bs = (fr.bySkill[sk.id] ||= { n: 0, right: 0 }); bs.n++; if (ok) bs.right++;
       const be = (fr.byExam[focusItem.exam] ||= { n: 0, right: 0 }); be.n++; if (ok) be.right++;
       store.focusStats ||= {}; const fs = (store.focusStats[sk.id] ||= { n: 0, right: 0 }); fs.n++; if (ok) fs.right++;
-      if (!ok) fr.missed.push({ s: sk.id, q: plainQ(q), ask: describeQ(q, 200).replace(/ Tap the (answer|words?) that finishes the (sentence|verse)\.| Tap the answer\./, ''), a: answerOf(q).slice(0, 80) });
+      if (!ok) fr.missed.push({ s: sk.id, q: plainQ(q), ask: describeQ(q, 200).replace(/ Tap the (answer|words?) that finishes the (sentence|verse)\.| Tap the answer\.| Tap the word that goes in the blank\./, ''), a: answerOf(q).slice(0, 80) });
     }
     if (!mock && mode !== 'challenge') {
       if (res.correct && res.firstTry) reviewRight(q);

@@ -3,6 +3,7 @@
 import { pick, shuffle, sample } from '../util.js';
 import { IS_EXTRA } from './isexam.js';
 import { PLANTS_MORE } from './plantsmore.js';
+import { BOOK_PLANTS } from './bookplants.js';
 
 // A music staff: 5 lines with 4 spaces between them
 const STAFF = '<svg viewBox="0 0 200 100" width="220">' + [10, 30, 50, 70, 90].map(y => `<line x1="5" y1="${y}" x2="195" y2="${y}" stroke="#2b2250" stroke-width="4"/>`).join('') + '</svg>';
@@ -74,7 +75,7 @@ const FACTS = {
 };
 
 // Name the action: a sentence to finish, or a question to answer, then "Tap ..."
-const ask = q => (q.endsWith('...') ? `${q} Tap the answer that finishes the sentence.` : `${q} Tap the answer.`);
+const ask = q => (q.includes('___') ? `${q} Tap the word that goes in the blank.` : q.endsWith('...') ? `${q} Tap the answer that finishes the sentence.` : `${q} Tap the answer.`);
 
 const META = {
   'w-body': ['My body', '🧍‍♀️'], 'w-food': ['Healthy food', '🥗'], 'w-groups': ['Groups & rules', '👨‍👩‍👧‍👦'],
@@ -215,10 +216,10 @@ Object.assign(META, {
 });
 
 // Integrated Studies exam practice (study guide): extra questions for the topics above, and new topics
-for (const [k, list] of [...Object.entries(IS_EXTRA), ...Object.entries(PLANTS_MORE)]) if (list.length) (FACTS[k] ||= []).push(...list.map(([q, ...r]) => [q.replace(/^Finish the sentence: /, ''), ...r]));
+for (const [k, list] of [...Object.entries(IS_EXTRA), ...Object.entries(PLANTS_MORE), ...Object.entries(BOOK_PLANTS)]) if (list.length) (FACTS[k] ||= []).push(...list.map(([q, ...r]) => [q.replace(/^Finish the sentence: /, ''), ...r]));
 Object.assign(META, {
   'w-limbs': ['Upper & lower limbs', '💪'], 'w-self': ['Myself & my growth', '🙋‍♀️'], 'w-organs': ['Sense organs: parts & care', '👁️'],
-  'w-plantcycle': ['Plant life cycle & needs', '🌱'], 'w-foodgroups': ['Food groups', '🍽️'], 'w-providers': ['Food providers', '🧑‍🌾'],
+  'w-plantcycle': ['Plant life cycle & needs', '🌱'], 'w-foodgroups': ['Food groups', '🍽️'], 'w-providers': ['Food providers', '🧑‍🌾'], 'w-plantbook': ['Discovering Plants (my book)', '📗'],
 });
 export const worldSkills = Object.keys(FACTS).map(id => ({
   id, name: META[id][0], emoji: META[id][1],
