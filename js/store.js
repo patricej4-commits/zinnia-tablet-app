@@ -103,6 +103,11 @@ function load() {
       out.settings.breakMinutes = 0;
       out.settings.focusAllIS1 = true;
     }
+    // One-time (4 Dec 2026): Mummy: no Reading at all in exam practice right now, only Integrated Studies
+    if (!out.settings.focusNoRead1) {
+      if (out.settings.focus) { out.settings.focus.on = true; out.settings.focus.mix = { 'Integrated Studies': 100 }; }
+      out.settings.focusNoRead1 = true;
+    }
     return out;
   } catch (e) { return defaults(); }
 }
