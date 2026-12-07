@@ -21,7 +21,7 @@ const sillyFor = (word, n, not = []) => sample(SILLY.filter(w => !not.includes(w
 // ---------------- Bible: verses Aa to Ii ----------------
 // letter, verse, book, chapter, verse number, parts (for put-in-order), what it is about, little stories, questions about it
 const V = [
-  { l: 'A', v: 'All have sinned, and come short of the glory of God.', book: 'Romans', ch: 3, n: 23, parts: ['All have sinned,', 'and come short', 'of the glory of God.'], about: 'everyone has done wrong things',
+  { l: 'A', v: 'All have sinned and come short of the glory of God.', book: 'Romans', ch: 3, n: 23, parts: ['All have sinned,', 'and come short', 'of the glory of God.'], about: 'everyone has done wrong things',
     stories: ['Sam says, "I have never done anything wrong." Which verse tells us that everyone has sinned?'],
     qs: [['Who has sinned?', 'all of us', ['nobody', 'only grown-ups']], ['We all come short of the glory of...', 'God', ['the king', 'the sun']]] },
   { l: 'B', v: 'Believe on the Lord Jesus Christ, and thou shalt be saved.', book: 'Acts', ch: 16, n: 31, parts: ['Believe on', 'the Lord Jesus Christ,', 'and thou shalt be saved.'], about: 'how to be saved',
@@ -30,7 +30,7 @@ const V = [
   { l: 'C', v: 'Children, obey your parents in the Lord: for this is right.', book: 'Ephesians', ch: 6, n: 1, parts: ['Children,', 'obey your parents in the Lord:', 'for this is right.'], about: 'children obeying their parents',
     stories: ['Mummy says, "Time to brush your teeth." Zinnia goes right away. Which verse is she obeying?', 'Daddy asks Zinnia to put away her toys. Which verse tells her to do it?'],
     qs: [['Who must obey?', 'children', ['parents', 'pets']], ['Children must obey their...', 'parents', ['friends', 'toys']], ['Why should children obey their parents?', 'for this is right', ['to get a sweet', 'because it is fun']]] },
-  { l: 'D', v: 'Depart from evil, and do good.', book: 'Psalm', ch: 34, n: 14, parts: ['Depart', 'from evil,', 'and do good.'], about: 'staying away from bad things and doing good',
+  { l: 'D', v: 'Depart from evil, and do good.', book: 'Psalms', ch: 34, n: 14, parts: ['Depart', 'from evil,', 'and do good.'], about: 'staying away from bad things and doing good',
     stories: ['Some children are being unkind to a new girl. Zinnia walks away and helps the new girl. Which verse is she doing?'],
     qs: [['Depart means...', 'go away from', ['come close to', 'sing about']], ['What should we go away from?', 'evil (bad things)', ['good things', 'our family']], ['What should we do instead?', 'good', ['evil', 'nothing']]] },
   { l: 'E', v: 'Even a child is known by his doings.', book: 'Proverbs', ch: 20, n: 11, parts: ['Even a child', 'is known', 'by his doings.'], about: 'people knowing us by what we do',
@@ -45,7 +45,7 @@ const V = [
   { l: 'H', v: 'Honour thy father and thy mother.', book: 'Exodus', ch: 20, n: 12, parts: ['Honour', 'thy father', 'and thy mother.'], about: 'respecting our father and mother',
     stories: ['Zinnia speaks kindly to Mummy and Daddy and listens to them. Which verse is she doing?'],
     qs: [['Honour means...', 'respect and obey', ['shout at', 'run away from']], ['Who should we honour?', 'our father and mother', ['only our friends', 'our toys']], ['Thy means...', 'your', ['my', 'their']]] },
-  { l: 'I', v: 'If ye shall ask any thing in my name, I will do it.', book: 'John', ch: 14, n: 14, parts: ['If ye shall ask', 'any thing in my name,', 'I will do it.'], about: 'praying and asking in Jesus\' name',
+  { l: 'I', v: 'If ye shall ask anything in My name, I will do it.', book: 'John', ch: 14, n: 14, parts: ['If ye shall ask', 'anything in My name,', 'I will do it.'], about: 'praying and asking in Jesus\' name',
     stories: ['Zinnia\'s grandma is sick. Zinnia prays and asks Jesus to help her. Which verse tells us we can ask?'],
     qs: [['In whose name do we ask?', 'Jesus\' name', ['our own name', 'the teacher\'s name']], ['How do we ask God for things?', 'we pray', ['we shout', 'we hide']]] },
 ];
@@ -138,7 +138,8 @@ const TYPES = [
   { n: 'desktop', e: '🖥️', does: 'I stay on a desk. My screen, keyboard, mouse and system unit are all apart.' },
   { n: 'smartphone', e: '📱', does: 'I am a phone that is also a computer. I fit in your pocket.' },
 ];
-const SOFT = ['a game app', 'a drawing app', 'a maths learning app', 'a video app'];
+// Software examples from the teacher's "Hardware and Software" slides
+const SOFT = ['Roblox', 'Scratch', 'YouTube Kids', 'Microsoft Word', 'Google Chrome', 'a game app', 'a drawing app'];
 const HARD = ['the mouse', 'the keyboard', 'the screen', 'the system unit', 'a printer'];
 const IO_MEAN = { input: 'puts information inside the computer', output: 'shows information', process: 'thinks' };
 const ACTIONS = [
@@ -208,7 +209,46 @@ const IT_WAYS = [
     return mk(`True or false: The ${p.n} is ${io}.`, io === p.io ? 'true' : 'false', [io === p.io ? 'false' : 'true'], `The ${p.n} is ${p.io}: it ${IO_MEAN[p.io]}.`, p.e); },
   () => { const soft = Math.random() < 0.5, x = soft ? pick(SOFT) : pick(HARD), say = Math.random() < 0.5 ? 'hardware' : 'software', ok = (say === 'software') === soft;
     return mk(`True or false: ${cap(x)} is ${say}.`, ok ? 'true' : 'false', [ok ? 'false' : 'true'], `${cap(x)} is ${soft ? 'software (you cannot touch it)' : 'hardware (you can touch it)'}.`, soft ? '📲' : '✋'); },
+  // Step-by-step instructions (the teacher's notes)
+  () => pick([
+    mk('A set of instructions in a fixed order is called a...', 'sequence', ['computer', 'mouse'], 'A set of instructions in a fixed order is called a sequence.', '🔢'),
+    mk('Which word do we use to describe the instructions that tell a computer how to work?', 'Software', ['Laptop', 'Calculator'], 'Software is a set of instructions that tells the computer how to do a task.', '📲'),
+    mk('Can a computer guess what we want it to do?', 'no, we must tell it what to do', ['yes, it always knows', 'yes, if we smile at it'], 'Computers cannot guess what we want them to do. We must tell computers what to do.', '🤔'),
+    mk('Computers follow instructions in the ___ we give them.', 'order', ['colour', 'size'], 'Computers follow instructions in the order we give them.', '🔢'),
+    mk('Instructions tell us...', 'what to do', ['what to eat', 'what colour to wear'], 'Instructions tell us what to do. They help us complete a task.', '📋'),
+    mk('Instructions help us complete a...', 'task', ['nap', 'snack'], 'Instructions help us complete a task.', '📋'),
+    mk('Step-by-step means doing things one at a time and in the correct...', 'order', ['colour', 'size'], 'Step-by-step means doing things one at a time and in the correct order.', '🪜'),
+    mk('What does the computer need to complete a task?', 'step-by-step instructions', ['a sandwich', 'a nap'], 'The computer needs step-by-step instructions to complete a task.', '🪜'),
+    mk('Why is the order of the instructions important?', 'the task only works if the steps are in the right order', ['it is not important', 'so the computer can sleep'], 'The order of the instructions is important. A set of instructions in a fixed order is called a sequence.', '🔢'),
+    mk('Making a sandwich: what is the FIRST step?', 'get the bread, peanut butter, jam and a knife', ['put the two slices together', 'spread the jam'], 'First get everything, then spread the peanut butter, then the jam, then put the slices together.', '🥪'),
+    mk('Making a sandwich: what is the LAST step?', 'put the two slices together', ['get the bread', 'spread the peanut butter'], 'Get everything, spread peanut butter, spread jam, then put the two slices together.', '🥪'),
+    mk('Growing a plant: what comes right after putting the seed in the soil?', 'water it', ['it grows into a plant', 'pick the flowers'], 'Seed in the soil, water it, give it sunlight, then it grows.', '🌱'),
+    mk('Growing a plant: what is the LAST step?', 'it grows into a plant', ['put the seed in the soil', 'water it'], 'Seed in the soil, water it, give it sunlight, then it grows into a plant.', '🌱'),
+  ]),
+  // Pictures in order, like workbook page 11
+  () => { const right = HOUSE_ORDER.join(', '), w1 = 'a, b, c, d, e, f', w2 = 'd, f, e, c, a, b';
+    return mk('Javel\'s house pictures are in the wrong order. Which letters show the correct order?', right, [w1, w2], `First the sky (d), then the grass (f), then the yellow square (c), then the roof (e), then the door (a), then the windows (b): ${right}.`, houseRow()); },
+  () => { const i = Math.floor(Math.random() * 5), x = HOUSE_ORDER[i], y = HOUSE_ORDER[i + 1];
+    return mk(`Look at Javel's house pictures. Which picture comes right after picture ${x}?`, y, sample(HOUSE_ORDER.filter(z => z !== x && z !== y), 2), `The order is ${HOUSE_ORDER.join(', ')}. After ${x} comes ${y}.`, houseRow()); },
+  () => mk('Look at Javel\'s house pictures. Which picture comes FIRST?', 'd', ['a', 'b'], 'First the blue sky: picture d.', houseRow()),
+  () => mk('Look at Javel\'s house pictures. Which picture comes LAST?', 'b', ['a', 'd'], 'Last the windows go on: picture b.', houseRow()),
+  () => { const k = pick(['plant', 'sandwich']), set = TEACH_STEPS[k];
+    return mk(`${set.title}: which letters show the correct order?`, set.order.join(', '), set.wrong, `${set.order.map(l => `${l}: ${set.cards[l]}`).join(', then ')}.`, `<div style="font-size:22px;text-align:left;display:inline-block">${'ABCD'.split('').map(l => `<div><b>${l}</b> ${esc(set.cards[l])}</div>`).join('')}</div>`); },
 ];
+// Workbook page 11, question 6: Javel's house from shapes. Picture letters as in the book.
+const houseSVG = n => {
+  const sky = '<rect width="100" height="100" fill="#4fb3e8"/>', grass = '<rect y="70" width="100" height="30" fill="#8cc152"/>',
+    sq = '<rect x="30" y="42" width="40" height="38" fill="#f6c93b"/>', roof = '<polygon points="24,44 50,22 76,44" fill="#e0452f"/>',
+    door = '<rect x="54" y="58" width="10" height="22" fill="#e0452f"/>', win = '<rect x="36" y="48" width="8" height="8" fill="#1f3f8f"/><rect x="48" y="48" width="8" height="8" fill="#1f3f8f"/><rect x="36" y="60" width="8" height="8" fill="#1f3f8f"/>';
+  return `<svg viewBox="0 0 100 100" width="84" height="84" style="border-radius:6px">${[sky, grass, sq, roof, door, win].slice(0, n).join('')}</svg>`;
+};
+const HOUSE = { d: 1, f: 2, c: 3, e: 4, a: 5, b: 6 }, HOUSE_ORDER = ['d', 'f', 'c', 'e', 'a', 'b'];
+const houseRow = () => `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${'abcdef'.split('').map(l => `<div style="text-align:center;font:700 20px sans-serif">${l}<br>${houseSVG(HOUSE[l])}</div>`).join('')}</div>`;
+// The teacher's "Giving step-by-step instructions" slides (her letters and answers)
+const TEACH_STEPS = {
+  plant: { title: 'Growing a plant', cards: { A: '🚿 Water the seed', B: '🌱 It grows into a plant', C: '🌰 Put the seed in the soil', D: '☀️ Give it sunlight' }, order: ['C', 'A', 'D', 'B'], wrong: ['A, B, C, D', 'C, D, A, B'] },
+  sandwich: { title: 'Making a sandwich', cards: { A: '🥪 Put the two slices together', B: '🍇 Spread jam on the other slice', C: '🍞 Get the bread, peanut butter, jam and a knife', D: '🥜 Spread peanut butter on one slice' }, order: ['C', 'D', 'B', 'A'], wrong: ['A, B, C, D', 'C, B, D, A'] },
+};
 const IO_STEPS = [
   ['Input: Zinnia types her name on the keyboard', 'Process: the system unit thinks', 'Output: her name shows on the screen'],
   ['Input: Zinnia clicks the game with the mouse', 'Process: the system unit thinks', 'Output: the game opens on the screen'],
@@ -217,7 +257,18 @@ export const itRememberSkills = [
   { id: 'w-itways', name: 'Computers: remember it many ways', emoji: '🧠', gen: () => pick(IT_WAYS)() },
   { id: 'w-itorder', name: 'Computers: put it in order', emoji: '🧩', type: 'order',
     gen() {
-      if (Math.random() < 0.4) {
+      const r = Math.random();
+      if (r < 0.3) { // Javel's house pictures (workbook page 11)
+        const pics = HOUSE_ORDER.map(l => houseSVG(HOUSE[l]));
+        return { type: 'order', say: 'Javel wants to make a picture of a house from shapes. Tap the pictures in the correct order. Tap the first one first.', text: 'Tap the house pictures in the correct order.',
+          items: shuffle(pics), answer: pics, explain: 'First the sky, then the grass, then the yellow square, then the red roof, then the door, then the windows.' };
+      }
+      if (r < 0.55) { // the teacher's slides: growing a plant, making a sandwich
+        const set = TEACH_STEPS[pick(['plant', 'sandwich'])], steps = set.order.map(l => set.cards[l]);
+        return { type: 'order', say: `${set.title}. Tap the steps in the correct order to teach the computer.`, text: `${set.title}: tap the steps in the correct order.`,
+          items: shuffle(steps), answer: steps, explain: `${steps.join(', then ')}.` };
+      }
+      if (r < 0.75) {
         const s = ['input', 'process', 'store', 'output'];
         return { type: 'order', say: 'A computer can input, process, store and output information. Tap the words in that order.', text: 'A computer can ___, ___, ___ and ___ information. Tap them in order.',
           items: shuffle(s), answer: s, explain: 'A computer is an electronic device that can input, process, store and output information.' };
