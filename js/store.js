@@ -133,6 +133,13 @@ function load() {
       out.settings.focus.sec = 'Bible';
       out.settings.focusBibleIT1 = true;
     }
+    // One-time (7 Dec 2026): Mummy: 40-minute lessons with 40 or more questions
+    if (!out.settings.focusLesson40) {
+      out.settings.focus ||= {};
+      out.settings.focus.size = 40;
+      out.settings.focus.minutes = 40;
+      out.settings.focusLesson40 = true;
+    }
     return out;
   } catch (e) { return defaults(); }
 }

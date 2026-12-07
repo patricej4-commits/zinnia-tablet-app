@@ -420,14 +420,14 @@ function weightedPick(cands, wt) {
 }
 // Build the next round: up to 4 questions she missed last round come back first, the rest are spread
 // over the topics, weighted towards the ones she gets wrong (max 3 per topic).
-function buildFocusRound() {
-  const size = focusCfg().size || 20, parts = focusExams();
+function buildFocusRound(fresh) {
+  const size = focusCfg().size || 40, parts = focusExams();
   const total = parts.reduce((a, x) => a + x.pct, 0) || 1;
   const quota = parts.map(x => ({ ...x, n: Math.round((size * x.pct) / total) }));
   let diff = size - quota.reduce((a, x) => a + x.n, 0);
   if (quota.length) quota[0].n += diff;
   const last = focusRounds().slice(-1)[0] || (focusLastOf()?.d !== today() ? focusLastOf() : null);
-  const missed = shuffle([...(last?.missed || [])]).filter(m => m.q);
+  const missed = fresh ? [] : shuffle([...(last?.missed || [])]).filter(m => m.q);
   const items = [];
   for (const part of quota) {
     const pool = focusPool(part.e);
@@ -438,7 +438,8 @@ function buildFocusRound() {
     const per = {};
     for (const it of mine) per[it.sk.id] = (per[it.sk.id] || 0) + 1;
     // "Remember it many ways" topics hold many kinds of questions, so they may come up more; put-in-order games at most 2 a round
-    const cap = sk => (sk.type === 'order' ? 2 : /-ways$/.test(sk.id) ? 6 : 3), boost = sk => (/-ways$/.test(sk.id) ? 2 : 1);
+    const k = Math.max(1, size / 20); // longer lessons allow more of each topic
+    const cap = sk => Math.round((sk.type === 'order' ? 2 : /-ways$/.test(sk.id) ? 6 : 3) * k), boost = sk => (/-ways$/.test(sk.id) ? 2 : 1);
     while (mine.length < part.n) {
       const open = pool.filter(sk => (per[sk.id] || 0) < cap(sk));
       const notOrder = pool.filter(x => x.type !== 'order');
@@ -459,7 +460,7 @@ function playFocusRound() {
   const queue = buildFocusRound();
   if (!queue.length) return map(false);
   const n = focusRounds().length + 1;
-  play({ title: `${focusSec() ? focusSec() + ' ' : 'Exam Focus: '}Round ${n}`, skills: [...new Set(queue.map(x => x.sk))], focus: { round: n, queue }, length: queue.length, examPractice: true });
+  play({ title: `${focusSec() ? focusSec() + ' ' : 'Exam Focus: '}Round ${n}`, skills: [...new Set(queue.map(x => x.sk))], focus: { round: n, queue, minutes: focusCfg().minutes ?? 40 }, length: queue.length, examPractice: true });
 }
 function focusScreen(greet) {
   if (focusSections().length) return sectionScreen(greet);
@@ -484,11 +485,11 @@ function focusScreen(greet) {
     <div style="font-size:18px;margin-bottom:6px">${parts.map(x => `${x.e.emoji} <b>${esc(x.e.name)}</b> ${x.pct}%`).join(' &nbsp;+&nbsp; ')}</div>
     ${nextIs ? `<div style="font-size:16px;color:#7a70b0;margin-bottom:8px">${esc(nextIs)}</div>` : ''}
     ${focusCfg().topicsOn !== false && focusCfg().topics?.length ? `<div style="font-size:17px;margin-bottom:8px">🎯 <b>Today's topics:</b> ${focusCfg().topics.map(id => ALL_SKILLS.find(k => k.id === id)).filter(Boolean).map(sk => `${sk.emoji} ${esc(sk.name)}`).join(', ')}</div>` : ''}
-    <div style="font-size:17px;margin-bottom:8px">${focusCfg().size || 20} questions a round · one try each · graded at the end · the next round practises what she got wrong</div>
+    <div style="font-size:17px;margin-bottom:8px">${focusCfg().size || 40} questions a round · one try each · graded at the end · the next round practises what she got wrong</div>
     ${rounds.length ? `<table class="ptable" style="margin:6px 0 10px;font-size:16px"><tr><th>Round</th><th>Score</th><th>Grade</th></tr>${rounds.map((r, i) => { const pc = Math.round((r.right / r.n) * 100), gr = gradeOf(pc); return `<tr><td>${i + 1}</td><td>${r.right}/${r.n} (${pc}%)</td><td>${gr.emo} ${gr.g}</td></tr>`; }).join('')}</table>` : ''}
     ${weak.length ? `<div style="font-size:17px;margin-bottom:10px;background:#fff3d6;border-radius:12px;padding:6px 10px">💪 <b>Practising more:</b> ${weak.map(sk => `${sk.emoji} ${esc(sk.name)}`).join(', ')}</div>` : ''}
   </div>`);
-  const b = h(`<button class="big-btn green adventure-btn" style="margin:0">▶ Start Round ${n} (${focusCfg().size || 20} questions)</button>`);
+  const b = h(`<button class="big-btn green adventure-btn" style="margin:0">▶ Start Round ${n} (${focusCfg().size || 40} questions)</button>`);
   b.onclick = () => { sfx.tap(); playFocusRound(); };
   card.append(b);
   s.append(card);
@@ -507,7 +508,7 @@ function sectionScreen(greet) {
   const s = h('<div class="screen"></div>');
   s.append(topbar(null));
   const secs = focusSections();
-  const line = `${greet ? greeting() + ', ' + name() + '! ' : ''}Exam practice time! ${secs.length > 1 ? 'Pick a subject.' : `Today we practise ${secs[0]?.name}.`} Every round is ${focusCfg().size || 20} questions, then I will grade them. Listen carefully, think, then answer. One try for each question.`;
+  const line = `${greet ? greeting() + ', ' + name() + '! ' : ''}Exam practice time! ${secs.length > 1 ? 'Pick a subject.' : `Today we practise ${secs[0]?.name}.`} ${(focusCfg().minutes ?? 40) ? `Every lesson is ${focusCfg().minutes ?? 40} minutes, with ${focusCfg().size || 40} questions or more` : `Every round is ${focusCfg().size || 40} questions`}, then I will grade them. Listen carefully, think, then answer. One try for each question.`;
   s.append(h(`<div class="hello"><div class="mascot">🦉</div><div class="say" style="flex:1">${esc(line)}</div></div>`));
   for (const e of secs) {
     const rounds = focusAllRounds().filter(r => r.sec === e.name), n = rounds.length + 1;
@@ -517,7 +518,7 @@ function sectionScreen(greet) {
       <div style="display:flex;align-items:center;gap:10px;margin:4px 0 8px;font-size:17px"><span>Ready:</span><div class="bar" style="flex:1;height:16px"><i style="width:${r.pct}%;background:${r.colour}"></i></div><b>${r.pct}%</b></div>
       ${rounds.length ? `<div style="font-size:16px;margin-bottom:8px">Today: ${rounds.map((x, i) => { const pc = Math.round((x.right / x.n) * 100); return `Round ${i + 1}: <b>${x.right}/${x.n} ${gradeOf(pc).emo} ${gradeOf(pc).g}</b>`; }).join(' · ')}</div>` : ''}
     </div>`);
-    const b = h(`<button class="big-btn green adventure-btn" style="margin:0">▶ Start ${esc(e.name)} Round ${n}</button>`);
+    const b = h(`<button class="big-btn green adventure-btn" style="margin:0">▶ Start ${esc(e.name)} ${(focusCfg().minutes ?? 40) ? `Lesson ${n} (${focusCfg().minutes ?? 40} minutes)` : `Round ${n}`}</button>`);
     b.onclick = () => { sfx.tap(); store.settings.focus.sec = e.name; save(); playFocusRound(); };
     card.append(b);
     s.append(card);
@@ -877,7 +878,7 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
   onMap = false;
   stopSpeaking();
   if (!gate()) return;
-  const total = length || store.settings.sessionLength;
+  let total = length || store.settings.sessionLength;
   let pool = skills;
   if (mixed) {
     // A fresh mix of topics each game (weaker ones more often)
@@ -920,7 +921,7 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
   const retry = [];
   let last = null;
   let count = 0;
-  const maxQ = total * 2 + 3; // room for the woven-in exam questions
+  let maxQ = total * 2 + 3; // room for the woven-in exam questions
   let sinceExam = 0, weaveExam = null;
   // Quick checks ("What is a noun?", "Where do we start in columns?") woven in every 4th question
   let sinceCheck = 0;
@@ -949,19 +950,25 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
   // Practice tests and exam focus rounds are "strict": one try, no woven-in extras, no boosts or warm-ups
   const strict = !!(mock || focus);
   const focusQueue = focus ? [...focus.queue] : null;
+  const lessonEnd = focus && focus.minutes ? Date.now() + focus.minutes * 60000 : 0; // a lesson lasts at least this long
   const fr = focus ? { round: focus.round, n: 0, right: 0, missed: [], bySkill: {}, byExam: {} } : null;
   const coverQueue = coverAll ? shuffle(skills) : mock ? (sh => Array.from({ length: total }, (_, i) => sh[i % sh.length]))(shuffle(skills)) : null;
   if (mock) toast(`📝 Practice test: ${mock.name}. One try for each question. Do your best!`);
-  if (focus) toast(`📝 Exam Focus round ${focus.round}: ${total} questions. One try each. Do your best!`);
+  if (focus) toast(focus.minutes ? `📝 ${focus.minutes}-minute lesson: ${total} questions or more. One try each. Do your best!` : `📝 Exam Focus round ${focus.round}: ${total} questions. One try each. Do your best!`);
   for (const sk of firstUp) if (!pool.includes(sk)) pool.push(sk);
   if (focus) firstUp.length = 0;
   const strongest = [...pool].filter(sk => store.skills[sk.id]?.seen >= 3).sort((a, b) => mastery(b.id) - mastery(a.id))[0];
   let missRun = 0;          // wrong answers in a row this game
   let challengeNext = false; // she is on a streak: offer a harder bonus question
 
-  while (done < total && count < maxQ && !quit && !sittingUp()) {
+  while ((done < total || (lessonEnd && Date.now() < lessonEnd)) && (count < maxQ || lessonEnd) && !quit && !sittingUp()) {
     let sk, mode = 'normal', againItem = null, focusItem = null;
     if (focusQueue) {
+      if (!focusQueue.length && lessonEnd && Date.now() < lessonEnd) {
+        // She finished the questions before the lesson time is up: keep going with more questions (no "again" repeats)
+        const more = buildFocusRound(true).slice(0, 10);
+        focusQueue.push(...more); total += more.length; maxQ += more.length * 2;
+      }
       if (!focusQueue.length) break;
       focusItem = focusQueue.shift(); sk = focusItem.sk;
       if (focusItem.q) againItem = fromReview({ q: focusItem.q });
@@ -1534,7 +1541,7 @@ function parentZone() {
     <div class="card"><b>📝 Exam Focus</b> — serious exam practice: rounds of questions, one try each, graded after each round. The next round brings back what she missed and gives more questions on her weakest topics. While it is on: no Fun Zone, no Chip Challenge, no free play, no daily mission.
       <div class="prow"><label><input type="checkbox" data-f="on" ${focusCfg().on ? 'checked' : ''}> Exam Focus on</label> until (and including) <input type="date" data-f="until" value="${esc(focusCfg().until || '')}"> ${focusOn() ? '<b style="color:#2ec27e">● on now</b>' : '<span style="color:#999">● off now</span>'}</div>
       <div class="prow">Mix <select data-f="mix">${[100, 90, 80, 70, 60, 50].map(n => `<option value="${n}" ${!focusSections().length && (focusCfg().mix?.['Integrated Studies'] ?? 80) == n ? 'selected' : ''}>${n === 100 ? '100% Integrated Studies only (no Reading)' : `${n}% Integrated Studies + ${100 - n}% Reading`}</option>`).join('')}<option value="sections" ${focusSections().length ? 'selected' : ''}>Separate sections: 100% Bible or 100% IT (she picks one)</option></select>
-        ${focusSections().length || focusCfg().sections ? `Subject <select data-f="only">${[['', 'Let her choose (Bible or IT)'], ['Bible', 'Bible only (100%)'], ['Information Technology', 'IT only (100%)'], ['Mathematics', 'Maths only (100%)']].map(([v, t]) => `<option value="${v}" ${(focusCfg().only || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select> ` : ''}Questions per round <select data-f="size">${[10, 15, 20, 25, 30].map(n => `<option ${n == (focusCfg().size || 20) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        ${focusSections().length || focusCfg().sections ? `Subject <select data-f="only">${[['', 'Let her choose (Bible or IT)'], ['Bible', 'Bible only (100%)'], ['Information Technology', 'IT only (100%)'], ['Mathematics', 'Maths only (100%)']].map(([v, t]) => `<option value="${v}" ${(focusCfg().only || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select> ` : ''}Lesson length <select data-f="minutes">${[[0, 'just the questions'], [20, '20 minutes'], [30, '30 minutes'], [40, '40 minutes'], [45, '45 minutes'], [60, '60 minutes']].map(([v, t]) => `<option value="${v}" ${v == (focusCfg().minutes ?? 40) ? 'selected' : ''}>${t}</option>`).join('')}</select> Questions per round (at least) <select data-f="size">${[10, 15, 20, 25, 30, 40, 50, 60].map(n => `<option ${n == (focusCfg().size || 40) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       ${focusCfg().topics?.length ? `<div class="prow"><label><input type="checkbox" data-f="topicsOn" ${focusCfg().topicsOn !== false ? 'checked' : ''}> Only these Integrated Studies topics: ${focusCfg().topics.map(id => ALL_SKILLS.find(k => k.id === id)).filter(Boolean).map(sk => `${sk.emoji} ${esc(sk.name)}`).join(', ')}</label> <small>(untick for all Integrated Studies topics)</small></div>` : ''}
       <div class="prow"><b>Today's rounds:</b> ${focusAllRounds().length ? focusAllRounds().map((r, i) => { const pc = Math.round((r.right / r.n) * 100); return `<div style="margin:6px 0">${r.sec ? esc(r.sec) + ' ' : ''}Round ${focusAllRounds().slice(0, i + 1).filter(x => x.sec === r.sec).length}: <b>${r.right}/${r.n} (${pc}%) grade ${gradeOf(pc).g}</b> · ${Object.entries(r.byExam).map(([k, v]) => `${esc(k)} ${v.right}/${v.n}`).join(', ')}${r.missed.length ? `<br><small>Missed: ${r.missed.map(m => `${esc(m.ask)} → <b>${esc(m.a)}</b>`).join(' · ')}</small>` : ''}</div>`; }).join('') : 'none yet'}</div>
       <div class="prow"><b>Weakest topics so far</b> (exam focus answers): ${(() => { const x = Object.entries(store.focusStats || {}).filter(([, v]) => v.n >= 2).map(([id, v]) => ({ sk: ALL_SKILLS.find(k => k.id === id), p: v.right / v.n, v })).filter(x => x.sk).sort((a, b) => a.p - b.p).slice(0, 8); return x.length ? x.map(y => `${y.sk.emoji} ${esc(y.sk.name)} ${y.v.right}/${y.v.n}`).join(' · ') : 'not enough answers yet'; })()}</div>
@@ -1574,6 +1581,7 @@ function parentZone() {
       else if (k === 'topicsOn') f.topicsOn = el.checked;
       else if (k === 'until') f.until = el.value || null;
       else if (k === 'size') f.size = Number(el.value);
+      else if (k === 'minutes') f.minutes = Number(el.value);
       else if (k === 'only') { f.only = el.value || null; if (f.only) { f.sec = f.only; if (!(f.sections || []).includes(f.only)) f.sections = [...(f.sections || []), f.only]; } }
       else if (k === 'mix' && el.value === 'sections') { f.sections = ['Bible', 'Information Technology']; f.sec = 'Bible'; }
       else if (k === 'mix') { const n = Number(el.value); f.mix = { 'Integrated Studies': n, 'Reading & Comprehension': 100 - n }; delete f.sections; }
