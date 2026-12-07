@@ -1685,3 +1685,4 @@ if ('serviceWorker' in navigator) {
   });
 }
 splash();
+window.__zinniaStarted = true; // tells the self-repair in index.html that the app opened fine

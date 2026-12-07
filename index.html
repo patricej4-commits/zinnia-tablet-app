@@ -15,12 +15,44 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+  <!-- Fonts load without holding up the app (a slow connection must never stop it opening) -->
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="app"></div>
   <div id="confetti"></div>
+  <script>
+    // Self-repair: if the app has not started after a few seconds (for example a half-finished update left
+    // old and new files mixed), clear the saved app files and reload once. Her progress is NOT touched.
+    (function () {
+      var fixKey = 'zinnia-fix-tried';
+      function started() { return !!window.__zinniaStarted; }
+      function repair() {
+        var jobs = [];
+        if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+        if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+        // also refresh the browser's own copy of every app file, so nothing old is reused
+        jobs.push(fetch('sw.js', { cache: 'reload' }).then(function (r) { return r.text(); }).then(function (t) {
+          var list = (t.match(/'\.\/[^']*'/g) || []).map(function (x) { return x.slice(1, -1); });
+          return Promise.all(list.map(function (f) { return fetch(f, { cache: 'reload' }).catch(function () {}); }));
+        }).catch(function () {}));
+        Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+      }
+      function check() {
+        if (started()) { try { sessionStorage.removeItem(fixKey); } catch (e) {} return; }
+        var tried = false;
+        try { tried = sessionStorage.getItem(fixKey) === '1'; sessionStorage.setItem(fixKey, '1'); } catch (e) {}
+        if (!tried) return repair();
+        var app = document.getElementById('app');
+        app.innerHTML = '<div style="font:700 24px sans-serif;text-align:center;padding:40px;color:#2b2250">🦉 The app needs a quick fix.<br><br>' +
+          '<button id="zfix" style="font:700 26px sans-serif;padding:16px 28px;border-radius:16px;border:0;background:#2ec27e;color:#fff">🔧 Tap to fix the app</button>' +
+          '<div style="font-size:16px;margin-top:16px;color:#666">Her stars and progress are kept.</div></div>';
+        document.getElementById('zfix').onclick = function () { try { sessionStorage.removeItem(fixKey); } catch (e) {} repair(); };
+      }
+      window.addEventListener('load', function () { setTimeout(check, 8000); });
+    })();
+  </script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
