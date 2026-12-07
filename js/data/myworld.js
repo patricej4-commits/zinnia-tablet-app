@@ -8,6 +8,7 @@ import { BOOK_MORE } from './bookmore.js';
 import { TEACHER } from './teacher.js';
 import { TEACHER2 } from './teacher2.js';
 import { IT_MORE } from './itguide.js';
+import { itRememberSkills } from './remember.js';
 
 // A music staff: 5 lines with 4 spaces between them
 const STAFF = '<svg viewBox="0 0 200 100" width="220">' + [10, 30, 50, 70, 90].map(y => `<line x1="5" y1="${y}" x2="195" y2="${y}" stroke="#2b2250" stroke-width="4"/>`).join('') + '</svg>';
@@ -265,3 +266,5 @@ worldSkills.push({
   },
 });
 
+// IT: the same study-guide facts asked in many different ways
+worldSkills.push(...itRememberSkills);

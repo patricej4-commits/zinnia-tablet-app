@@ -437,9 +437,12 @@ function buildFocusRound() {
     for (const m of missed) if (ids.has(m.s) && mine.length < Math.min(4, Math.ceil(part.n / 4))) mine.push({ sk: pool.find(sk => sk.id === m.s), q: m.q, again: true });
     const per = {};
     for (const it of mine) per[it.sk.id] = (per[it.sk.id] || 0) + 1;
+    // "Remember it many ways" topics hold many kinds of questions, so they may come up more; put-in-order games at most 2 a round
+    const cap = sk => (sk.type === 'order' ? 2 : /-ways$/.test(sk.id) ? 6 : 3), boost = sk => (/-ways$/.test(sk.id) ? 2 : 1);
     while (mine.length < part.n) {
-      const open = pool.filter(sk => (per[sk.id] || 0) < 3);
-      const sk = weightedPick(open.length ? open : pool, x => focusNeed(x.id) / (1 + (per[x.id] || 0)));
+      const open = pool.filter(sk => (per[sk.id] || 0) < cap(sk));
+      const notOrder = pool.filter(x => x.type !== 'order');
+      const sk = weightedPick(open.length ? open : notOrder.length ? notOrder : pool, x => (focusNeed(x.id) * boost(x)) / (1 + (per[x.id] || 0)));
       per[sk.id] = (per[sk.id] || 0) + 1;
       mine.push({ sk });
     }

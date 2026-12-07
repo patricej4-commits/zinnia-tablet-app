@@ -1,6 +1,7 @@
 // Bible Time: the class A-Z Bible memory verse cards (KJV, from her teacher),
 // plus well-known Bible stories in simple words.
 import { pick, shuffle, sample, esc } from '../util.js';
+import { bibleRememberSkills } from './remember.js';
 
 // [letter, verse (KJV), reference, word to fill in, kid-friendly meaning,
 //  wrong words for the blank (they must NOT make a true or sensible verse),
@@ -149,7 +150,7 @@ export const bibleSkills = [
   {
     id: 'b-story', name: 'Bible stories', emoji: '✝️',
     gen(l) {
-      const [title, pic, story, qs] = Math.random() < 0.5 ? pick(STORIES.slice(0, 2)) : pick(STORIES); // Salvation is on the exam
+      const [title, pic, story, qs] = examSoon() || Math.random() < 0.5 ? pick(STORIES.slice(0, 2)) : pick(STORIES); // Salvation is on the exam (only salvation until 8 Dec)
       const [q, a, ...wrong] = pick(qs);
       return {
         // Level 1-2: Ollie reads the story. Level 3: she reads it herself (the whole story is on screen).
@@ -303,3 +304,5 @@ bibleSkills.push({
   },
 });
 
+// The same facts asked in many different ways (riddles, spot the mistake, put the verse in order...)
+bibleSkills.push(...bibleRememberSkills(DRILLS));
