@@ -123,6 +123,16 @@ function load() {
       if (out.settings.focus) { out.settings.focus.only = 'Mathematics'; out.settings.focus.sec = 'Mathematics'; }
       out.settings.focusOnly1 = true;
     }
+    // One-time (7 Dec 2026): Maths exam is done. Mummy: exam practice for Bible and IT (study guides). Nothing else is removed.
+    if (!out.settings.focusBibleIT1) {
+      out.settings.focus ||= { size: 20 };
+      out.settings.focus.on = true;
+      if (!out.settings.focus.until || out.settings.focus.until < '2026-12-08') out.settings.focus.until = '2026-12-08';
+      out.settings.focus.sections = ['Bible', 'Information Technology'];
+      out.settings.focus.only = null;
+      out.settings.focus.sec = 'Bible';
+      out.settings.focusBibleIT1 = true;
+    }
     return out;
   } catch (e) { return defaults(); }
 }

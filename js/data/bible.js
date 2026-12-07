@@ -73,7 +73,9 @@ function storyLine(story, q, a) {
 
 // Christmas term exam covers verses Aa - Ii: they come up 3 times as often
 const EXAM = VERSES.filter(v => 'ABCDEFGHI'.includes(v[0]));
-const pickVerse = pool => (Math.random() < 0.75 ? pick(pool.filter(v => EXAM.includes(v)).length ? pool.filter(v => EXAM.includes(v)) : pool) : pick(pool));
+// Until the Bible exam (8 Dec 2026) only verses Aa - Ii are asked
+const examSoon = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() <= 20261208; };
+const pickVerse = pool => (examSoon() || Math.random() < 0.75 ? pick(pool.filter(v => EXAM.includes(v)).length ? pool.filter(v => EXAM.includes(v)) : pool) : pick(pool));
 
 export const bibleSkills = [
   {
@@ -209,3 +211,95 @@ const DRILLS = [
   ['What will not be in heaven?', 'Crying and pain.', ['God and the angels.', 'Joy and peace.'], 'God will wipe away all tears in heaven.'],
   ['How can we spread the Good News?', 'By telling people we meet about the love of Jesus.', ['By keeping it a secret.', 'By telling only our pets.'], 'The Good News is that Jesus saves. We tell others so they can know Him too.'],
 ];
+
+// Bible exam study guide (Christmas term): verses Aa to Ii, Bible drills and salvation,
+// as "make her think" questions like the exam paper. [question, answer, wrong answers, explanation, picture]
+const VA = 'All have sinned, and come short of the glory of God.', VB = 'Believe on the Lord Jesus Christ, and thou shalt be saved.',
+  VC = 'Children, obey your parents in the Lord: for this is right.', VD = 'Depart from evil, and do good.', VE = 'Even a child is known by his doings.',
+  VF = 'Fear not: for I am with thee.', VG = 'God is love.', VH = 'Honour thy father and thy mother.', VI = 'If ye shall ask any thing in my name, I will do it.';
+const GUIDE = [
+  // Which verse fits?
+  ['Which verse tells children to obey their parents?', VC, [VG, VF], 'Ephesians 6:1: ' + VC, '👨‍👩‍👧'],
+  ['Which verse tells us that everybody has done wrong?', VA, [VG, VH], 'Romans 3:23: ' + VA, '✝️'],
+  ['Which verse tells us how to be saved?', VB, [VE, VD], 'Acts 16:31: ' + VB, '✝️'],
+  ['Zinnia is scared of the thunder. Which verse can she say?', VF, [VC, VA], 'Isaiah 43:5: ' + VF + ' God is with her.', '⛈️'],
+  ['Which verse tells us to stay away from bad things and do good?', VD, [VG, VI], 'Psalm 34:14: ' + VD, '😇'],
+  ['Which verse tells us people can see what we are like by what we do?', VE, [VB, VF], 'Proverbs 20:11: ' + VE, '🧒'],
+  ['Which is the shortest verse, with only three words?', VG, [VH, VD], '1st John 4:8: God is love.', '❤️'],
+  ['Which verse tells us to pray and ask in Jesus\' name?', VI, [VE, VC], 'John 14:14: ' + VI, '🙏'],
+  ['Which TWO verses are about Mummy and Daddy?', 'C (Children, obey your parents) and H (Honour thy father and thy mother)', ['A (All have sinned) and B (Believe on the Lord Jesus)', 'F (Fear not) and G (God is love)'], 'C and H both tell us to obey and respect our parents.', '👨‍👩‍👧'],
+  ['Mummy asks Zinnia to tidy her room. Zinnia does it right away. Which verse is she obeying?', VC, [VF, VA], 'Ephesians 6:1: ' + VC, '🧸'],
+  ['Tom wants to take a sweet that is not his. Which verse tells him not to?', VD, [VG, VF], 'Psalm 34:14: ' + VD + ' Taking what is not ours is wrong.', '🍬'],
+  ['Amy shares her lunch and helps her friend. Everyone can see she is kind. Which verse is this?', VE, [VA, VI], 'Proverbs 20:11: ' + VE, '🤝'],
+  ['Which verse tells us how much God loves us?', VG, [VD, VE], '1st John 4:8: ' + VG, '❤️'],
+  ['Which verse is about respecting your father and mother?', VH, [VB, VI], 'Exodus 20:12: ' + VH, '👨‍👩‍👧'],
+  // Finish it
+  ['All have sinned, and come short of the glory of...', 'God', ['Jesus', 'Moses'], VA, '✝️'],
+  ['Believe on the Lord Jesus Christ, and thou shalt be...', 'saved', ['sad', 'sleepy'], VB, '✝️'],
+  ['Children, obey your parents in the Lord: for this is...', 'right', ['wrong', 'fun'], VC, '👨‍👩‍👧'],
+  ['Depart from evil, and do...', 'good', ['bad', 'nothing'], VD, '😇'],
+  ['Even a child is known by his...', 'doings', ['shoes', 'toys'], VE, '🧒'],
+  ['Fear not: for I am with...', 'thee', ['me', 'them'], VF, '🤗'],
+  ['God is...', 'love', ['tired', 'small'], VG, '❤️'],
+  ['Honour thy father and thy...', 'mother', ['brother', 'teacher'], VH, '👩'],
+  ['If ye shall ask any thing in my name, I will...', 'do it', ['forget it', 'hide it'], VI, '🙏'],
+  // Where is it found?
+  ['"All have sinned, and come short of the glory of God." Where is it found?', 'Romans 3:23', ['Acts 16:31', 'Exodus 20:12'], 'The A verse is Romans 3:23.', '📖'],
+  ['"Believe on the Lord Jesus Christ, and thou shalt be saved." Where is it found?', 'Acts 16:31', ['Romans 3:23', 'John 14:14'], 'The B verse is Acts 16:31.', '📖'],
+  ['"Children, obey your parents in the Lord: for this is right." Where is it found?', 'Ephesians 6:1', ['Exodus 20:12', 'Psalm 34:14'], 'The C verse is Ephesians 6:1.', '📖'],
+  ['"Depart from evil, and do good." Where is it found?', 'Psalm 34:14', ['Proverbs 20:11', 'Isaiah 43:5'], 'The D verse is Psalm 34:14.', '📖'],
+  ['"Even a child is known by his doings." Where is it found?', 'Proverbs 20:11', ['Psalm 34:14', 'Ephesians 6:1'], 'The E verse is Proverbs 20:11.', '📖'],
+  ['"Fear not: for I am with thee." Where is it found?', 'Isaiah 43:5', ['1st John 4:8', 'Acts 16:31'], 'The F verse is Isaiah 43:5.', '📖'],
+  ['"God is love." Where is it found?', '1st John 4:8', ['John 14:14', 'Isaiah 43:5'], 'The G verse is 1st John 4:8.', '📖'],
+  ['"Honour thy father and thy mother." Where is it found?', 'Exodus 20:12', ['Ephesians 6:1', 'Romans 3:23'], 'The H verse is Exodus 20:12.', '📖'],
+  ['"If ye shall ask any thing in my name, I will do it." Where is it found?', 'John 14:14', ['1st John 4:8', 'Proverbs 20:11'], 'The I verse is John 14:14.', '📖'],
+  ['Which book of the Bible has the verse "Honour thy father and thy mother"?', 'Exodus', ['Romans', 'Acts'], 'Exodus 20:12.', '📖'],
+  ['Which book of the Bible has the verse "Believe on the Lord Jesus Christ"?', 'Acts', ['Psalm', 'Exodus'], 'Acts 16:31.', '📖'],
+  ['Which book of the Bible has the verse "Even a child is known by his doings"?', 'Proverbs', ['Romans', 'John'], 'Proverbs 20:11.', '📖'],
+  ['Which book of the Bible has the verse "Fear not: for I am with thee"?', 'Isaiah', ['Exodus', 'Acts'], 'Isaiah 43:5.', '📖'],
+  // Which letter?
+  ['Which letter does "Fear not: for I am with thee" go with?', 'F', ['E', 'G'], 'Fear starts with F.', '🔠'],
+  ['Which letter does "Depart from evil, and do good" go with?', 'D', ['E', 'G'], 'Depart starts with D.', '🔠'],
+  ['Which letter does "Even a child is known by his doings" go with?', 'E', ['C', 'I'], 'Even starts with E.', '🔠'],
+  ['Which letter does "If ye shall ask any thing in my name" go with?', 'I', ['A', 'H'], 'If starts with I.', '🔠'],
+  ['Which letter does "Honour thy father and thy mother" go with?', 'H', ['F', 'M'], 'Honour starts with H (the h is quiet).', '🔠'],
+  ['Which letter comes right after the "God is love" verse?', 'H', ['F', 'I'], 'G is God is love, then H is Honour thy father and thy mother.', '🔠'],
+  ['Which verse comes just before "Fear not: for I am with thee"?', 'E: Even a child is known by his doings.', ['G: God is love.', 'D: Depart from evil, and do good.'], 'E comes before F.', '🔠'],
+  // True or false
+  ['True or false: Romans 3:23 says only grown-ups have sinned.', 'false', ['true'], 'False! It says ALL have sinned. That means everyone.', '❌'],
+  ['True or false: 1st John 4:8 says God is love.', 'true', ['false'], 'True! God is love.', '✅'],
+  ['True or false: Ephesians 6:1 tells children to obey their parents.', 'true', ['false'], 'True! Children, obey your parents in the Lord: for this is right.', '✅'],
+  ['True or false: Isaiah 43:5 says we should be afraid.', 'false', ['true'], 'False! It says Fear not, which means do not be afraid.', '❌'],
+  // Salvation
+  ['Salvation means God...', 'saves us from our sin through Jesus', ['gives us new toys', 'makes us rich'], 'Jesus died for our sins and rose again, so we can be saved.', '✝️'],
+  ['Who is our Saviour?', 'Jesus', ['Noah', 'David'], 'Jesus saves us from sin. He is our Saviour.', '✝️'],
+  ['Why did Jesus die on the cross?', 'for our sins', ['because He was tired', 'to go on a trip'], 'Jesus died on the cross for our sins.', '✝️'],
+  ['What happened three days after Jesus died?', 'He rose again', ['He stayed in the grave', 'He went fishing'], 'Jesus rose again! He is alive.', '✝️'],
+  ['What must we do to be saved?', 'believe on the Lord Jesus Christ', ['be very tall', 'have lots of money'], 'Acts 16:31: ' + VB, '✝️'],
+  ['When we are sorry for our sin, what do we do?', 'pray and ask God to forgive us', ['hide from God', 'do it again'], 'We pray and tell God we are sorry. He forgives us.', '🙏'],
+  ['Which two verses tell the Good News of salvation?', 'Romans 3:23 and Acts 16:31', ['Exodus 20:12 and Ephesians 6:1', 'Psalm 34:14 and Proverbs 20:11'], 'All have sinned (Romans 3:23). Believe on the Lord Jesus Christ, and thou shalt be saved (Acts 16:31).', '✝️'],
+  ['Where will people who believe in Jesus live forever?', 'in heaven with God', ['at the beach', 'in a big castle'], 'People who believe and accept Jesus will live in heaven with God.', '☁️'],
+  ['What is sin?', 'the bad things we do', ['the good things we do', 'a kind of game'], 'Lying, stealing, fighting and disobeying are sins.', '❌'],
+  ['Which one is a sin?', 'telling a lie', ['saying thank you', 'helping Mummy'], 'Lying is a sin.', '❌'],
+  ['Which one is a sin?', 'being disobedient', ['sharing toys', 'praying'], 'Disobeying is a sin.', '❌'],
+  // Bible drill
+  ['In a Bible drill, the teacher says "Acts 16:31". What do we say?', VB, [VA, VG], 'Acts 16:31: ' + VB, '⏱️'],
+  ['In a Bible drill, the teacher says "Romans 3:23". What do we say?', VA, [VH, VB], 'Romans 3:23: ' + VA, '⏱️'],
+  ['In a Bible drill, the teacher says "1st John 4:8". What do we say?', VG, [VF, VI], '1st John 4:8: ' + VG, '⏱️'],
+  ['In a Bible drill, the teacher says "Exodus 20:12". What do we say?', VH, [VC, VE], 'Exodus 20:12: ' + VH, '⏱️'],
+  ['In a Bible drill, the teacher says "Isaiah 43:5". What do we say?', VF, [VD, VG], 'Isaiah 43:5: ' + VF, '⏱️'],
+];
+bibleSkills.push({
+  id: 'b-guide', name: 'Bible: study guide', emoji: '📝',
+  gen(l) {
+    const [q, a, wrong, ex, pic] = pick(GUIDE);
+    const long = [a, ...wrong].some(x => x.length > 30);
+    return {
+      say: `${q} Tap the answer.`, text: `${q} Tap the answer.`, readFirst: l === 3,
+      visual: `<div style="font-size:90px">${pic}</div>`,
+      options: shuffle([a, ...wrong]).map(x => ({ html: `<span class="lbl" style="font-size:${long ? 20 : 26}px">${esc(x)}</span>`, value: x, say: x })),
+      cols: wrong.length === 1 ? 'two' : '', answer: a, explain: ex,
+    };
+  },
+});
+
