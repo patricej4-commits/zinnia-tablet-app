@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Creta Tire Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calm instrument cluster, plain words, one clear verdict
+IDEA: the car's own dashboard tire screen, top-down car with four readings
+PICTURE: car outline with a reading card beside each wheel
+COLOUR and TYPE: asphalt ground, white ink, amber for low, red for fault; Barlow Semi Condensed + Inter
+LAYOUT: one column, car first, actions under it, details folded below
+*/
+:root{color-scheme:dark;--bg:#14171c;--panel:#1d2128;--line:#2e343e;--ink:#eef1f5;--mute:#9aa3b0;--ok:#7fd6a0;--low:#ffb020;--bad:#ff4d4d;--acc:#4fa3ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Semi Condensed",Inter,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px max(4vw,14px) 48px}
+h1{font-size:32px;line-height:1.05;margin:4px 0 2px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#06121f;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mute);margin-right:6px}
+.dot.on{background:var(--ok)}.dot.busy{background:var(--low)}
+#state{font-size:14px;color:var(--mute)}
+.car{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1fr);grid-template-rows:auto auto;gap:14px 12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.car svg{grid-column:2;grid-row:1/3;width:120px;height:250px}
+.tire{border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:96px}
+.tire .n{font-size:13px;color:var(--mute)}
+.tire .big{font-size:38px;font-weight:700;line-height:1.05;white-space:nowrap}
+.tire .big small{font-size:16px;font-weight:500;color:var(--mute);margin-left:4px}
+.tire .t{font-size:13px;color:var(--mute)}
+.tire.ok{border-color:#2f5a40}.tire.low{border-color:var(--low)}.tire.low .big{color:var(--low)}
+.tire.bad{border-color:var(--bad);background:#2a1618}.tire.bad .big{color:var(--bad);font-size:24px}
+#fl{grid-column:1;grid-row:1}#fr{grid-column:3;grid-row:1}#rl{grid-column:1;grid-row:2}#rr{grid-column:3;grid-row:2}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
+.verdict{border-left:4px solid var(--acc);background:var(--panel);padding:12px 14px;border-radius:8px;margin:0 0 14px}
+.verdict.bad{border-color:var(--bad)}.verdict.low{border-color:var(--low)}.verdict.ok{border-color:var(--ok)}
+.verdict h2{font-size:22px;margin:0 0 4px;line-height:1.15}
+.verdict p{margin:0;color:var(--mute)}
+.codes{list-style:none;padding:0;margin:0 0 14px}
+.codes li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.codes b{font-family:"Barlow Semi Condensed",sans-serif;font-size:22px;margin-right:8px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}
+summary{cursor:pointer;padding:12px 14px;min-height:44px;font-weight:600}
+.in{padding:0 14px 14px}
+label{display:block;margin:8px 0 4px;color:var(--mute);font-size:14px}
+select,input{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+pre{background:#0d0f13;border-radius:8px;padding:10px;max-height:320px;overflow:auto;font-size:13px;white-space:pre-wrap;word-break:break-all;margin:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row input{flex:1 1 160px;width:auto}
+.note{font-size:14px;color:var(--mute)}
+.warn{background:#2a2210;border:1px solid var(--low);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.demo{color:var(--low);font-weight:600}
+#dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+#dlg.show{display:flex}
+#dlg div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:420px}
+@media(max-width:480px){.car{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);padding:10px;gap:10px 8px}.car svg{width:64px;height:150px}.tire{padding:8px}.tire .big{font-size:30px}}
+@media(prefers-reduced-motion:no-preference){.tire{transition:border-color .3s,background .3s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Creta Tire Check</h1>
+<p class="sub">Reads tire pressures and TPMS fault codes through a Bluetooth OBD adapter.</p>
+<div id="nobt" class="warn" hidden></div>
+<div class="bar">
+  <button class="pri" id="bConnect">Connect adapter</button>
+  <button id="bDemo">Try demo</button>
+  <span id="state"><span class="dot" id="dot"></span><span id="stateTxt">Not connected</span></span>
+</div>
+<div class="car" aria-label="Tire readings">
+  <div class="tire" id="fl"><div class="n">Front left</div><div class="big">–</div><div class="t">&nbsp;</div></div>
+  <div class="tire" id="fr"><div class="n">Front right</div><div class="big">–</div><div class="t">&nbsp;</div></div>
+  <svg viewBox="0 0 120 250" aria-hidden="true">
+    <rect x="22" y="6" width="76" height="238" rx="30" fill="#2a3039" stroke="#4a5260" stroke-width="2"/>
+    <rect x="30" y="50" width="60" height="34" rx="8" fill="#3b4a5c"/>
+    <rect x="30" y="170" width="60" height="26" rx="8" fill="#3b4a5c"/>
+    <rect x="34" y="90" width="52" height="74" rx="6" fill="#323944"/>
+    <g fill="#0d0f13"><rect x="8" y="40" width="16" height="36" rx="5"/><rect x="96" y="40" width="16" height="36" rx="5"/><rect x="8" y="172" width="16" height="36" rx="5"/><rect x="96" y="172" width="16" height="36" rx="5"/></g>
+  </svg>
+  <div class="tire" id="rl"><div class="n">Rear left</div><div class="big">–</div><div class="t">&nbsp;</div></div>
+  <div class="tire" id="rr"><div class="n">Rear right</div><div class="big">–</div><div class="t">&nbsp;</div></div>
+</div>
+<div class="acts">
+  <button class="pri" id="bRead" disabled>Read tire pressures</button>
+  <button id="bCodes" disabled>Read TPMS fault codes</button>
+  <button id="bClear" disabled>Clear fault codes</button>
+</div>
+<div id="verdict" class="verdict"><h2>Connect your adapter to start</h2><p>Plug the adapter into the port under the dashboard, turn the car on, then tap Connect adapter.</p></div>
+<ul class="codes" id="codes"></ul>
+<details><summary>How to read the results</summary><div class="in note">
+<p><b>No signal</b> on one wheel while the others read normally usually means that wheel's sensor is faulty, has a dead battery, or is missing.</p>
+<p><b>Low</b> means the tire needs air, not that the sensor is bad. Check it with a gauge.</p>
+<p>Fault codes say which module stored them. Send me a screenshot of any codes and I'll explain them.</p>
+</div></details>
+<details><summary>Settings</summary><div class="in">
+<label for="unit">Units</label>
+<select id="unit"><option value="psi">psi</option><option value="kpa">kPa</option><option value="bar">bar</option></select>
+<label for="lowAt">Warn when a tire is below (psi)</label>
+<input id="lowAt" type="number" min="10" max="60" step="1" value="30">
+</div></details>
+<details id="logBox"><summary>Technical log (send this to Claude if something looks wrong)</summary><div class="in">
+<div class="row"><input id="cmd" placeholder="Command, e.g. ATRV" autocomplete="off" autocapitalize="characters"><button id="bSend" disabled>Send</button><button id="bCopy">Copy log</button></div>
+<pre id="log"></pre>
+</div></details>
+</div>
+<div id="dlg" role="dialog" aria-modal="true"><div><h2 style="margin:0 0 8px">Clear fault codes?</h2><p class="note">This erases the stored TPMS codes. Take a screenshot of them first. If the problem is still there, the warning will come back.</p><div class="row"><button id="dNo">Cancel</button><button class="pri" id="dYes">Clear codes</button></div></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const WHEELS=['fl','fr','rr','rl'];
+const NAMES={fl:'Front left',fr:'Front right',rl:'Rear left',rr:'Rear right'};
+// Modules to try for tire data and TPMS codes. 7A0 is the body module where recent Hyundai/Kia models keep tire data.
+const MODULES=[{h:'7A0',n:'Body module'},{h:'7C6',n:'Instrument cluster'},{h:'770',n:'Body module (IGPM)'},{h:'7D1',n:'Brake/ESC module'}];
+const SVC=[0xfff0,0xffe0,0x18f0,0xffb0,0xae30,0xfee0,'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+let link=null,busy=false,demo=false,lastPsi=null,tpmsHeader=null;
+const set=(()=>{try{return JSON.parse(localStorage.getItem('tpms')||'{}')}catch(e){return{}}})();
+if(set.unit)$('unit').value=set.unit;if(set.lowAt)$('lowAt').value=set.lowAt;
+function save(){set.unit=$('unit').value;set.lowAt=$('lowAt').value;try{localStorage.setItem('tpms',JSON.stringify(set))}catch(e){}if(lastPsi)show(lastPsi)}
+$('unit').onchange=save;$('lowAt').onchange=save;
+function log(s){const p=$('log');p.textContent+=s+'\n';p.scrollTop=p.scrollHeight}
+function status(t,c){$('stateTxt').textContent=t;$('dot').className='dot '+(c||'')}
+function verdict(cls,h,p){const v=$('verdict');v.className='verdict '+cls;v.replaceChildren();const a=document.createElement('h2');a.textContent=h;const b=document.createElement('p');b.textContent=p;v.append(a,b)}
+function enable(on){['bRead','bCodes','bClear','bSend'].forEach(i=>$(i).disabled=!on)}
+
+// ---------- Bluetooth link to the ELM327-style adapter ----------
+class BleLink{
+  async open(){
+    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SVC});
+    this.dev=dev;status('Connecting to '+(dev.name||'adapter')+'…','busy');
+    const gatt=await dev.gatt.connect();let rx=null,tx=null;
+    for(const s of await gatt.getPrimaryServices()){
+      let chars=[];try{chars=await s.getCharacteristics()}catch(e){continue}
+      for(const c of chars){
+        if(!rx&&(c.properties.notify||c.properties.indicate))rx=c;
+        if(!tx&&(c.properties.write||c.properties.writeWithoutResponse))tx=c;
+      }
+      if(rx&&tx)break;
+    }
+    if(!rx||!tx)throw new Error('This adapter has no usable data channel. It may not be a Bluetooth LE OBD adapter.');
+    this.rx=rx;this.tx=tx;this.buf='';
+    rx.addEventListener('characteristicvaluechanged',e=>{this.buf+=new TextDecoder().decode(e.target.value);if(this.buf.includes('>')&&this.done)this.done()});
+    await rx.startNotifications();
+    dev.addEventListener('gattserverdisconnected',()=>{link=null;enable(false);status('Disconnected','');log('# adapter disconnected')});
+    return dev.name||'adapter';
+  }
+  async send(cmd,ms=5000){
+    this.buf='';
+    const got=new Promise((res,rej)=>{const t=setTimeout(()=>{this.done=null;res(this.buf+'\n[timeout]')},ms);this.done=()=>{clearTimeout(t);this.done=null;res(this.buf)}});
+    const data=new TextEncoder().encode(cmd+'\r');
+    for(let i=0;i<data.length;i+=20){const part=data.slice(i,i+20);this.tx.properties.writeWithoutResponse?await this.tx.writeValueWithoutResponse(part):await this.tx.writeValue(part)}
+    return (await got).replace('>','').trim();
+  }
+  close(){try{this.dev.gatt.disconnect()}catch(e){}}
+}
+// ---------- Demo link: pretend car, for trying the app without an adapter ----------
+class DemoLink{
+  constructor(){this.h='7E0'}
+  async open(){return 'Demo car'}
+  async send(cmd){
+    await new Promise(r=>setTimeout(r,120));const c=cmd.toUpperCase().replace(/\s/g,'');
+    if(c.startsWith('ATSH')){this.h=c.slice(4);return 'OK'}
+    if(c==='ATZ')return 'ELM327 v1.5';if(c==='ATRV')return '12.6V';if(c.startsWith('AT'))return 'OK';
+    if(c==='0100')return '4100BE3FA813';
+    if(this.h==='7A0'&&c==='22C00B')return '015\n0:62C00B000000\n1:00A5460000A647\n2:0000A446000000\n3:00000000000000';
+    if(this.h==='7A0'&&c==='1902FF')return '5902FF53130009';
+    if(this.h==='7A0'&&c.startsWith('14'))return '54';
+    return 'NO DATA';
+  }
+  close(){}
+}
+
+async function cmd(c,ms){if(!link)throw new Error('Not connected');log('> '+c);const r=await link.send(c,ms);log(r);return r}
+// Turn an ELM327 reply (headers off) into a byte array. Handles single and multi-frame (0:,1:,…) replies.
+function bytesOf(txt){
+  const lines=txt.split(/[\r\n]+/).map(s=>s.trim().toUpperCase()).filter(s=>s&&!/SEARCHING|BUS INIT/.test(s));
+  if(!lines.length||lines.some(s=>/NO DATA|ERROR|UNABLE|STOPPED|TIMEOUT|^\?$/.test(s)))return null;
+  let hex='',len=null;
+  if(lines.some(s=>/^[0-9A-F]:/.test(s))){for(const s of lines){const m=s.match(/^([0-9A-F]):([0-9A-F ]*)$/);if(m)hex+=m[2].replace(/ /g,'');else if(/^[0-9A-F]{3}$/.test(s))len=parseInt(s,16)}}
+  else hex=lines.filter(s=>/^[0-9A-F ]+$/.test(s)).join('').replace(/ /g,'');
+  const out=[];for(let i=0;i+1<hex.length;i+=2)out.push(parseInt(hex.slice(i,i+2),16));
+  return len?out.slice(0,len):out;
+}
+async function ask(h,req,ms){
+  await cmd('ATSH'+h);await cmd('ATCRA'+(parseInt(h,16)+8).toString(16).toUpperCase());
+  return bytesOf(await cmd(req,ms||5000));
+}
+
+async function connect(useDemo){
+  if(busy)return;busy=true;
+  try{
+    if(link)link.close();
+    demo=useDemo;link=useDemo?new DemoLink():new BleLink();
+    const name=await link.open();status('Setting up '+name+'…','busy');
+    await cmd('ATZ',3000);
+    for(const c of ['ATE0','ATL0','ATS0','ATH0','ATSP6','ATST96'])await cmd(c);
+    let ok=bytesOf(await cmd('0100',8000));
+    if(!ok||ok[0]!==0x41){await cmd('ATSP0');ok=bytesOf(await cmd('0100',10000))}
+    if(!ok||ok[0]!==0x41)throw new Error('The adapter is connected, but the car did not answer. Make sure the car is switched on.');
+    const v=await cmd('ATRV');
+    status((demo?'Demo mode':'Connected to '+name)+' · battery '+v.replace(/[^\d.V]/g,''),'on');
+    enable(true);
+    verdict('', demo?'Demo mode: not your car':'Connected', demo?'These readings are made up so you can see how the app works. One sensor is set to show no signal.':'Tap Read tire pressures. The first read can take up to 20 seconds while the app finds the tire data.');
+  }catch(e){
+    if(e.name==='NotFoundError'){status('Not connected','');verdict('','No adapter chosen','Tap Connect adapter again and pick your OBD adapter from the list.')}
+    else if(e.name==='SecurityError'||e.name==='NotAllowedError'){status('Not connected','');verdict('bad','Bluetooth is blocked on this page','Open the app from its own web address in Chrome (not inside another app), and allow Bluetooth and Nearby devices for Chrome in your phone settings.');log('# '+e.message)}
+    else{status('Not connected','');verdict('bad','Could not connect',e.message);log('# '+e.message)}
+    if(link)link.close();link=null;enable(false);
+  }finally{busy=false}
+}
+
+// Tire data layout used by recent Hyundai/Kia models (reply to 22 C0 0B): per wheel, pressure = byte / 5 psi, temperature = byte - 50 °C.
+function decode(b){
+  if(!b||b[0]!==0x62||b[1]!==0xC0||b[2]!==0x0B)return null;
+  const d=b.slice(3),out={};
+  [['fl',4],['fr',8],['rr',12],['rl',16]].forEach(([w,o])=>{const p=d[o],t=d[o+1];out[w]=(p===undefined||p===0||p===255)?null:{psi:p/5,c:(t===undefined||t===0||t===255)?null:t-50}});
+  return out;
+}
+function fmt(psi){const u=$('unit').value;if(u==='kpa')return[Math.round(psi*6.895),'kPa'];if(u==='bar')return[(psi*0.06895).toFixed(2),'bar'];return[psi.toFixed(1),'psi']}
+function card(w,cls,big,unit,sub){const el=$(w);el.className='tire '+cls;const b=el.querySelector('.big');b.textContent=big;if(unit){const s=document.createElement('small');s.textContent=unit;b.append(s)}el.querySelector('.t').textContent=sub||' '}
+function show(r){
+  lastPsi=r;const low=+$('lowAt').value||30,dead=[],lows=[];
+  for(const w of WHEELS){const t=r[w];
+    if(!t){card(w,'bad','No signal','','Sensor not reporting');dead.push(NAMES[w])}
+    else{const[v,u]=fmt(t.psi);const isLow=t.psi<low;if(isLow)lows.push(NAMES[w]);card(w,isLow?'low':'ok',v,u,(isLow?'Low · ':'')+(t.c!==null?t.c+' °C':''))}}
+  if(dead.length===4)verdict('bad','No sensor data','The car answered but sent no readings. Drive for a few minutes so the sensors wake up, then read again. If it stays blank, open the technical log and send it to me.');
+  else if(dead.length)verdict('bad',dead.join(' and ')+': no signal','This is most likely the faulty sensor (dead battery, damaged, or missing). The other sensors are reporting normally. Read the fault codes below to confirm.');
+  else if(lows.length)verdict('low',lows.join(' and ')+' low','All four sensors are working. The warning is from low air. Check and inflate to the pressure on the driver door sticker.');
+  else verdict('ok','All four sensors are working','Every tire is reporting a normal pressure.');
+}
+async function readTires(){
+  if(busy)return;busy=true;$('bRead').textContent='Reading…';
+  try{
+    const order=tpmsHeader?[MODULES.find(m=>m.h===tpmsHeader)]:MODULES;let res=null;
+    for(const m of order){const b=await ask(m.h,'22C00B');const d=decode(b);log('# '+m.n+' ('+m.h+'): '+(d?'tire data found':b&&b[0]===0x7F?'request refused':'no tire data'));if(d){res=d;tpmsHeader=m.h;break}}
+    if(res)show(res);
+    else verdict('bad','Tire data not found','Your car did not answer the tire pressure requests this app knows. Open Technical log, tap Copy log, and send it to me so I can find the right request for your Creta. Fault codes may still work.');
+  }catch(e){verdict('bad','Read failed',e.message)}finally{busy=false;$('bRead').textContent='Read tire pressures'}
+}
+// UDS (19 02) and older KWP (18 02) fault-code replies.
+function dtcs(b){
+  const list=[];if(!b)return null;
+  if(b[0]===0x59){for(let i=3;i+3<b.length;i+=4)if(b[i]|b[i+1])list.push(name(b[i],b[i+1])+(b[i+2]?'-'+hx(b[i+2]):''))}
+  else if(b[0]===0x58){for(let i=2;i+2<b.length;i+=3)if(b[i]|b[i+1])list.push(name(b[i],b[i+1]))}
+  else return null;
+  return list;
+}
+const hx=n=>n.toString(16).toUpperCase().padStart(2,'0');
+const name=(a,b)=>'PCBU'[a>>6]+((a>>4)&3)+(a&15).toString(16).toUpperCase()+hx(b);
+async function readCodes(){
+  if(busy)return;busy=true;$('bCodes').textContent='Reading…';const ul=$('codes');ul.replaceChildren();let total=0,answered=0;
+  try{
+    for(const m of MODULES){
+      let l=dtcs(await ask(m.h,'1902FF'));if(l===null)l=dtcs(await ask(m.h,'1802FF00'));
+      if(l===null){log('# '+m.n+': no answer');continue}answered++;
+      for(const c of l){total++;const li=document.createElement('li');const b=document.createElement('b');b.textContent=c;li.append(b,document.createTextNode('Stored in: '+m.n));ul.append(li)}
+    }
+    if(!answered)verdict('bad','No module answered','The fault-code request got no reply. Send me the technical log and I will adjust it for your car.');
+    else if(!total)verdict('ok','No fault codes stored','No module reported a TPMS fault code.');
+    else verdict('bad',total+' fault code'+(total>1?'s':'')+' found','Take a screenshot and send it to me. I will tell you what each code means and which wheel it points to.');
+  }catch(e){verdict('bad','Read failed',e.message)}finally{busy=false;$('bCodes').textContent='Read TPMS fault codes'}
+}
+async function clearCodes(){
+  $('dlg').classList.remove('show');if(busy)return;busy=true;let ok=0;
+  try{for(const m of MODULES){let b=await ask(m.h,'14FFFFFF');if(!b||b[0]!==0x54)b=await ask(m.h,'14FF00');if(b&&b[0]===0x54)ok++}
+    $('codes').replaceChildren();verdict(ok?'ok':'bad',ok?'Codes cleared':'Codes not cleared',ok?'If a sensor is still faulty, the warning light will come back after a short drive.':'No module accepted the clear request. Send me the technical log.');
+  }catch(e){verdict('bad','Clear failed',e.message)}finally{busy=false}
+}
+
+$('bConnect').onclick=()=>connect(false);
+$('bDemo').onclick=()=>connect(true);
+$('bRead').onclick=readTires;
+$('bCodes').onclick=readCodes;
+$('bClear').onclick=()=>$('dlg').classList.add('show');
+$('dNo').onclick=()=>$('dlg').classList.remove('show');
+$('dYes').onclick=clearCodes;
+$('bSend').onclick=async()=>{const c=$('cmd').value.trim();if(!c||busy)return;busy=true;try{await cmd(c,8000)}catch(e){log('# '+e.message)}finally{busy=false}};
+$('cmd').addEventListener('keydown',e=>{if(e.key==='Enter')$('bSend').click()});
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);$('bCopy').textContent='Copied'}catch(e){$('bCopy').textContent='Select the log and copy it'}setTimeout(()=>$('bCopy').textContent='Copy log',2000)};
+
+if(!navigator.bluetooth){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);const w=$('nobt');w.hidden=false;
+  w.textContent=ios?'iPhone note: Safari and Chrome on iPhone cannot use Bluetooth adapters. Install the free Bluefy browser from the App Store and open this same link in it.':'This browser cannot use Bluetooth. On Android, open this link in Chrome. You can still try the demo.';
+  $('bConnect').disabled=true;
+}
+}
+</script>
+</body>
+</html>
