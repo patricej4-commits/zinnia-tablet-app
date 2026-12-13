@@ -26,6 +26,7 @@ const defaults = () => ({
     rollover: true,          // unfinished work from yesterday is added to today
     extendOnStruggle: true, // a lot wrong → a longer sitting, and extra sitting(s), on the topics she found hard
     extraNumberLines: true, // she finds number lines hard: practise them in every adventure
+    holiday: { on: true, n: 15, newPct: 30 }, // 🌴 gentle daily Holiday Mission (school holidays)
   },
 });
 
@@ -139,6 +140,12 @@ function load() {
       out.settings.focus.size = 40;
       out.settings.focus.minutes = 40;
       out.settings.focusLesson40 = true;
+    }
+    // 🌴 Christmas holiday (from 12 Dec 2026): exams are over, so a gentle daily Holiday Mission instead of the big plan
+    if (!out.settings.holidayOn1) {
+      out.settings.holiday = { on: true, n: 15, newPct: 30 };
+      if (out.settings.focus) out.settings.focus.on = false;
+      out.settings.holidayOn1 = true;
     }
     return out;
   } catch (e) { return defaults(); }

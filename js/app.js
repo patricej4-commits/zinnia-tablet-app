@@ -6,6 +6,7 @@ import { WORLDS, ALL_SKILLS } from './worlds.js';
 import { reminderFor } from './data/rules.js';
 import { funZone, STICKER_PAGES, ALL_STICKERS } from './fun.js';
 import { chipGame } from './chips.js';
+import { puzzleCorner } from './puzzles.js';
 import { EXAMS, examReadiness, examSkills, daysUntil, nextExam, examNeed, skillReadiness, mocksFor } from './exam.js';
 
 const app = document.getElementById('app');
@@ -65,7 +66,7 @@ let breakShown = false;
 function startClock() {}   // time is counted by the sitting ticker below
 function stopClock() {}
 // Breaks turned off ("No break") = no sitting timer at all: she can keep going without being stopped
-const sitLimit = () => (store.settings.breakMinutes === 0 ? 0 : (store.settings.sittingMinutes || 0) * 60);
+const sitLimit = () => (store.settings.breakMinutes === 0 || holidayOn() ? 0 : (store.settings.sittingMinutes || 0) * 60); // holiday: no timers
 const sittings = () => (dayRec().sittings ||= []);
 // A sitting's own limit: the normal length + any extra minutes added because she was struggling
 const limOf = c => sitLimit() + (c?.ext || 0) * 60;
@@ -215,6 +216,7 @@ function carryInfo() {
   if (store.settings.rollover === false || perWorld() === 0) return empty;
   const y = new Date(); y.setDate(y.getDate() - 1);
   const yk = dayKey(y), yr = store.daily[yk];
+  if (holidayOn() || yr?.holiday) { dr.carry = { ...empty, from: yk }; save(); return dr.carry; } // holiday days: nothing rolls over
   const playedBefore = Object.keys(store.daily).some(k => k <= yk && (store.daily[k].total || store.daily[k].skills));
   if (!playedBefore) { dr.carry = { ...empty, from: yk }; save(); return dr.carry; }
   if (yr?.focus?.length || focusOn() || (focusCfg().on && focusCfg().until && yk <= focusCfg().until)) { dr.carry = { ...empty, from: yk }; save(); return dr.carry; } // exam focus days: no rollover
@@ -347,7 +349,7 @@ const examLeft = () => { const g = examGoal(); return g ? g.items.reduce((a, it)
 const nextExamItem = () => examGoal()?.items.find(it => examLeftFor(it) > 0);
 // Fun Zone: open once ALL of today's work is done, or during a break between sittings
 const onBreak = () => sitLimit() > 0 && sittingState().why === 'break';
-const funOpen = () => !focusOn() && (planDone() || onBreak());
+const funOpen = () => !focusOn() && (holidayOn() ? holidayDone() : planDone() || onBreak());
 function planDone() { return !!store.daily[today()]?.planDone || (missionDone() && !retryWorld() && examLeft() === 0 && carryLeft().length === 0); }
 function nextStep() {
   const rw = retryWorld();
@@ -555,7 +557,136 @@ function focusResults(r) {
   s.querySelector('.done').onclick = () => { sfx.tap(); map(false); };
 }
 
+// ---------- 🌴 Holiday Mode: a gentle daily mission (10–20 questions from every school subject) ----------
+// About 70% revision of what she learned September–December and 30% 🌱 new things for next term.
+// Done in little parts of 5 questions, each with a treasure chest. No timers. Finishing it wins
+// tickets and opens Puzzle Corner, the Fun Zone and all the areas.
+const holCfg = () => store.settings.holiday || {};
+const holidayOn = () => !!holCfg().on && !focusOn();
+const holN = () => Math.max(5, Math.min(30, Number(holCfg().n) || 15));
+const HOL_PART = 5;
+function holidayPlan() {
+  const dr = dayRec();
+  if (dr.holiday?.ids?.length) return dr.holiday;
+  const n = holN(), nNew = Math.round((n * (holCfg().newPct ?? 30)) / 100);
+  const newIds = [], used = new Set();
+  // 🌱 new topics: from different areas, the ones she has seen least first
+  const newPool = shuffle(ALL_SKILLS.filter(sk => sk.isNew)).sort((a, b) => (store.skills[a.id]?.seen || 0) - (store.skills[b.id]?.seen || 0));
+  for (const sk of newPool) { if (newIds.length >= nNew) break; if (used.has(sk.world)) continue; newIds.push(sk.id); used.add(sk.world); }
+  for (const sk of newPool) { if (newIds.length >= nNew) break; if (!newIds.includes(sk.id)) newIds.push(sk.id); }
+  // revision: one topic from each area in turn (weaker topics more often), so every subject comes up
+  const rev = [], worlds = shuffle(WORLDS);
+  for (let i = 0; rev.length < n - newIds.length && i < 300; i++) {
+    const w = worlds[i % worlds.length];
+    const cand = w.skills.filter(sk => !sk.isNew && !rev.includes(sk.id) && !/-learn$/.test(sk.id));
+    if (cand.length) rev.push(pickTopics(cand, 1)[0].id);
+  }
+  // spread the new ones out: about one or two in every part of 5
+  const ids = shuffle(rev);
+  newIds.forEach((id, i) => ids.splice(Math.min(ids.length, (i % Math.ceil(n / HOL_PART)) * HOL_PART + 2 + Math.floor(i / Math.ceil(n / HOL_PART))), 0, id));
+  dr.holiday = { ids, parts: 0 };
+  save();
+  return dr.holiday;
+}
+const holParts = () => Math.ceil(holidayPlan().ids.length / HOL_PART);
+const holidayDone = () => !!dayRec().holiday?.done;
+function holidayStreak() {
+  let n = 0; const d = new Date();
+  if (!store.daily[today()]?.holiday?.done) d.setDate(d.getDate() - 1);
+  while (store.daily[dayKey(d)]?.holiday?.done) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function holidayStep() {
+  if (holidayDone()) return null;
+  const p = holidayPlan().parts + 1;
+  return { kind: 'holiday', label: `🌴 Holiday Mission: part ${p} of ${holParts()}`, say: p === 1 ? "Let's do today's Holiday Mission!" : `Let's do part ${p} of your Holiday Mission!` };
+}
+function playHoliday() {
+  const hp = holidayPlan();
+  if (hp.done) return map(false);
+  const ids = hp.ids.slice(hp.parts * HOL_PART, hp.parts * HOL_PART + HOL_PART);
+  const skills = ids.map(id => ALL_SKILLS.find(sk => sk.id === id)).filter(Boolean);
+  if (!skills.length) { hp.done = true; save(); return map(false); }
+  play({ title: `Holiday Mission: part ${hp.parts + 1} of ${holParts()}`, skills, coverAll: true, length: skills.length, holiday: true });
+}
+function openPuzzles() {
+  if (holidayOn() && !holidayDone()) { sfx.wrong(); say(`Puzzle Corner opens when you finish today's Holiday Mission. You can do it, ${name()}!`); return; }
+  timing = false; onMap = false; stopSpeaking();
+  puzzleCorner({ app, h, say, sfx, store, save, back: () => map(false), confetti, name, toast });
+}
+function petHello(line) {
+  const hello = h(`<div class="hello">
+    <div class="mascot">🦉</div>
+    <div class="say" style="flex:1">${esc(line)}</div>
+    <div class="pet-box"><div class="pet" style="font-size:${44 + petStage() * 10}px">${petEmoji()}</div><div class="pet-bar"><i style="width:${Math.round(petProgress() * 100)}%"></i></div></div>
+  </div>`);
+  hello.querySelector('.pet-box').onclick = () => {
+    sfx.pop();
+    const st = petStage();
+    say(st === 0 ? 'Your gift is wiggling! Get more stars to open it!' : st === 3 ? `Your ${store.pet.name} is all grown up and so proud of you!` : `Your ${store.pet.name} says thank you! Earn more stars to help it grow!`);
+    hello.querySelector('.pet').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.4) rotate(10deg)' }, { transform: 'scale(1)' }], 500);
+  };
+  return hello;
+}
+function holidayMap(greet) {
+  app.innerHTML = '';
+  const s = h('<div class="screen"></div>');
+  s.append(topbar(null));
+  const hp = holidayPlan(), parts = holParts(), done = hp.done, st = holidayStreak();
+  const line = done
+    ? `${greet ? greeting() + ', ' + name() + '! ' : ''}You finished today's Holiday Mission! Now you can play puzzles, games and anything you like.`
+    : `${greet ? greeting() + ', ' + name() + '! ' : ''}${hp.parts === 0 ? `Here is today's Holiday Mission. Just ${hp.ids.length} questions from all your school subjects, and some new things too! Tap the green button.` : `Well done! Let's do part ${hp.parts + 1} of your Holiday Mission. Tap the green button.`}`;
+  s.append(petHello(line));
+  const card = h(`<div class="mission">
+    <h3>🌴 Holiday Mission ${done ? '🏆' : ''} ${st > 1 ? `<small style="font-size:.65em">🔥 ${st} days in a row!</small>` : ''}</h3>
+    <div style="font-size:18px;margin-bottom:6px">${hp.ids.length} questions from all your school subjects. 🌱 Some are new things for next term!</div>
+    <div class="mchips">${Array.from({ length: parts }, (_, i) => `<span class="mchip ${i < hp.parts ? 'ok' : ''}">${i < hp.parts ? '✅' : i === hp.parts ? '▶' : '⬜'} Part ${i + 1}</span>`).join('')}<span class="mchip ${done ? 'ok' : ''}">🎟️🎟️ prize</span></div>
+  </div>`);
+  if (!done) {
+    const b = h(`<button class="big-btn green adventure-btn" style="margin:6px 0 0">${holidayStep().label}</button>`);
+    b.onclick = () => { sfx.tap(); playHoliday(); };
+    card.append(b);
+  } else card.append(h(`<div style="font-size:20px">🎉 All done for today! Choose a game below.</div>`));
+  s.append(card);
+
+  const lock = done ? '' : ';opacity:.55';
+  const lockTxt = done ? '' : ' · opens after the mission';
+  const pz = h(`<button class="big-btn adventure-btn" style="background:linear-gradient(#7ee0c3,#2bb58f);color:#fff${lock}"><span style="font-size:40px">${done ? '🧩' : '🔒'}</span> Puzzle Corner <small style="font-size:.6em">(memory, mazes, picture puzzles, word search${lockTxt})</small></button>`);
+  pz.onclick = () => { sfx.tap(); openPuzzles(); };
+  s.append(pz);
+  const tk = store.fun?.tickets ?? 1;
+  const fz = h(`<button class="big-btn adventure-btn" style="background:linear-gradient(#ff9ccf,#ff6fae);color:#fff${lock}"><span style="font-size:40px">${done ? '🎀' : '🔒'}</span> Fun Zone: shop, dress up & salon <small style="font-size:.6em">(🎟️ ${tk} ticket${tk === 1 ? '' : 's'}${lockTxt})</small></button>`);
+  fz.onclick = () => { sfx.tap(); openFunZone(); };
+  s.append(fz);
+  if (done) {
+    const nw = h(`<button class="big-btn green adventure-btn"><span style="font-size:40px">🌱</span> Learn something new <small style="font-size:.6em">(bonus: next term's things)</small></button>`);
+    nw.onclick = () => { sfx.tap(); play({ title: 'Something new', skills: ALL_SKILLS.filter(sk => sk.isNew), mixed: true, length: 8 }); };
+    s.append(nw);
+    const adv = h(`<button class="big-btn adventure-btn"><span style="font-size:40px">🗺️</span> Holiday Adventure <small style="font-size:.6em">(a bit of everything)</small></button>`);
+    adv.onclick = () => { sfx.tap(); play({ title: 'Holiday Adventure', skills: ALL_SKILLS, mixed: true }); };
+    s.append(adv);
+  }
+  const cg = h(`<button class="big-btn adventure-btn" style="background:linear-gradient(#ffb347,#ff7f11);color:#fff"><span style="font-size:40px">🌶️</span> Chip Challenge <small style="font-size:.6em">(play with a grown-up)</small></button>`);
+  cg.onclick = () => { sfx.tap(); openChips(); };
+  s.append(cg);
+
+  const grid = h('<div class="islands"></div>');
+  for (const w of WORLDS) {
+    const b = h(`<button class="island ${w.cls}" style="position:relative${done ? '' : ';opacity:.45'}"><div class="emo">${w.emo}</div><div class="name">${w.name}</div><div class="stars">${worldStars(w)}</div></button>`);
+    b.onclick = () => {
+      sfx.tap();
+      if (!done) { say(`Let's finish the Holiday Mission first. Then you can explore ${w.name}! Tap the green button.`); return; }
+      island(w);
+    };
+    grid.append(b);
+  }
+  s.append(grid);
+  app.append(s);
+  say(line);
+}
+
 function playStep() {
+  if (holidayOn()) return playHoliday();
   const st = nextStep();
   if (!st) return map(false);
   if (st.kind === 'carry') { const cl = carryLeft().map(id => ALL_SKILLS.find(sk => sk.id === id)).filter(Boolean); return play({ title: "Yesterday's unfinished work", skills: cl, coverAll: true, length: Math.min(8, cl.length), carry: true }); }
@@ -649,6 +780,7 @@ function map(greet) {
   document.getElementById('confetti').innerHTML = '';
   if (!gate()) return;
   if (focusOn()) return focusScreen(greet);
+  if (holidayOn()) return holidayMap(greet);
   app.innerHTML = '';
   const s = h('<div class="screen"></div>');
   s.append(topbar(null));
@@ -874,7 +1006,7 @@ function pickTopics(skills, n) {
   return out;
 }
 
-async function play({ title, skills, mixed, length, mission, world, examPractice, coverAll, mock, hard, carry, focus }) {
+async function play({ title, skills, mixed, length, mission, world, examPractice, coverAll, mock, hard, carry, focus, holiday }) {
   onMap = false;
   stopSpeaking();
   if (!gate()) return;
@@ -985,10 +1117,10 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
     else if (!mock && againQ.length && count >= againQ[0].at) {
       const a = againQ.shift(); sk = a.sk; mode = 'again'; againItem = a.q;
     }
-    else if (!mock && !easyMode && sinceReview >= 3 && dueReviews(poolIds).length) {
+    else if (!mock && !easyMode && !holiday && sinceReview >= 3 && dueReviews(poolIds).length) {
       const r = pick(dueReviews(poolIds)); sk = ALL_SKILLS.find(x => x.id === r.s); mode = 'review'; againItem = fromReview(r); sinceReview = 0;
     }
-    else if (!mock && !easyMode && sinceCheck >= 4 && wantCheck().length) {
+    else if (!mock && !easyMode && !holiday && sinceCheck >= 4 && wantCheck().length) {
       sk = pick(wantCheck()); mode = 'check'; sinceCheck = 0;
     }
     else if (coverQueue && coverQueue.length) { sk = coverQueue.shift(); }
@@ -1025,6 +1157,7 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
     }
     if (mode === 'boost') q.say = pick(['Here is one you know!', 'You can do this one!', 'Let\'s warm up!']) + ' ' + q.say;
     if (mode === 'warm') q.say = 'Let\'s warm up! ' + q.say;
+    if (sk.isNew && mode === 'normal' && !againItem) { toast(store.skills[sk.id] ? '🌱 Next term!' : '🌱 Something new to learn!'); if (!store.skills[sk.id]) q.preSay = q.preSay || 'Something new! Listen carefully. If you are not sure, have a go. I will show you the answer.'; }
     if (mode === 'check') toast('📌 Quick check!');
     else sinceCheck++;
     // 📌 Rule / steps reminder: always on screen; said the first time, after a mistake, every 3rd time,
@@ -1131,7 +1264,7 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
   // Did she get most of an area wrong? Then she must redo it before moving on.
   const dr2 = dayRec(); dr2.areas ||= {}; dr2.missed ||= {};
   let retryArea = null;
-  for (const [wid, tl] of Object.entries(tally)) {
+  for (const [wid, tl] of Object.entries(holidayOn() ? {} : tally)) {
     if (tl.n < 3) continue; // too few questions in this area to judge
     if (tl.right / tl.n < PASS_MARK) {
       dr2.areas[wid] = 'retry'; dr2.missed[wid] = tl.missed;
@@ -1159,19 +1292,25 @@ async function play({ title, skills, mixed, length, mission, world, examPractice
     (store.mocks[mock.name] ||= []).push({ d: today(), s: mockScore, n: count, right: firstRight });
   }
   // Whole daily mission finished?
-  let missionComplete = false;
-  if (perWorld() > 0 && missionDone() && !dayRec().missionDone) {
+  let missionComplete = false, holidayComplete = false;
+  if (holiday && !quit) {
+    const hp = holidayPlan();
+    hp.parts = Math.min(holParts(), hp.parts + 1);
+    if (hp.parts >= holParts() && !hp.done) { hp.done = true; holidayComplete = true; store.coins += 20; earned += 20; }
+  }
+  if (holidayOn()) { /* the holiday mission replaces the daily plan */ }
+  else if (perWorld() > 0 && missionDone() && !dayRec().missionDone) {
     dayRec().missionDone = true; missionComplete = true;
     store.coins += 20; earned += 20;
   }
   save();
   let planComplete = false;
-  if (!dayRec().planDone && planDone()) { dayRec().planDone = true; planComplete = true; store.coins += 10; earned += 10; }
+  if (!holidayOn() && !dayRec().planDone && planDone()) { dayRec().planDone = true; planComplete = true; store.coins += 10; earned += 10; }
   save();
-  results({ stars, earned, bestCombo, grew: petStage() > beforeStage, title, missionComplete, retryArea, planComplete, mockScore, mock, mockRight: firstRight, mockTotal: count, timeUp });
+  results({ stars, earned, bestCombo, grew: petStage() > beforeStage, title, missionComplete, retryArea, planComplete, mockScore, mock, mockRight: firstRight, mockTotal: count, timeUp, holidayComplete });
 }
 
-function results({ stars, earned, bestCombo, grew, missionComplete, retryArea, planComplete, mockScore, mock, mockRight, mockTotal, timeUp }) {
+function results({ stars, earned, bestCombo, grew, missionComplete, retryArea, planComplete, mockScore, mock, mockRight, mockTotal, timeUp, holidayComplete }) {
   app.innerHTML = '';
   const r = mock ? examReadiness(mock) : null;
   const s = h(`<div class="screen center">
@@ -1201,7 +1340,7 @@ function results({ stars, earned, bestCombo, grew, missionComplete, retryArea, p
     else { prize = '🪙'; store.coins += 10; msg = 'Ten bonus coins!'; }
     // 🎟️ Fun Zone tickets for doing well
     store.fun ||= {}; store.fun.tickets ??= 1;
-    const tickets = (stars === 3 ? 1 : 0) + (planComplete ? 2 : 0) + (missionComplete ? 1 : 0);
+    const tickets = (stars === 3 ? 1 : 0) + (planComplete ? 2 : 0) + (missionComplete ? 1 : 0) + (holidayComplete ? 2 : 0);
     store.fun.tickets += tickets;
     save();
     chest.className = 'prize' + (goldLeft.length && !left.length ? ' gold' : ''); chest.textContent = prize;
@@ -1209,7 +1348,7 @@ function results({ stars, earned, bestCombo, grew, missionComplete, retryArea, p
     say(msg + (tickets ? ` And you won ${tickets === 1 ? 'a Fun Zone ticket' : tickets + ' Fun Zone tickets'}!` : ''));
     const after = s.querySelector('.after');
     after.classList.remove('hidden');
-    if (tickets) after.append(h(`<div class="bubble">🎟️ You won ${tickets === 1 ? 'a Fun Zone ticket' : tickets + ' Fun Zone tickets'}! ${planDone() ? `Use ${tickets === 1 ? 'it' : 'them'} on the map. 🎀` : `Use ${tickets === 1 ? 'it' : 'them'} at break time, or when all of today's work is done. 🎀`}</div>`));
+    if (tickets) after.append(h(`<div class="bubble">🎟️ You won ${tickets === 1 ? 'a Fun Zone ticket' : tickets + ' Fun Zone tickets'}! ${funOpen() ? `Use ${tickets === 1 ? 'it' : 'them'} on the map. 🎀` : holidayOn() ? `Use ${tickets === 1 ? 'it' : 'them'} when you finish today's Holiday Mission. 🎀` : `Use ${tickets === 1 ? 'it' : 'them'} at break time, or when all of today's work is done. 🎀`}</div>`));
     if (grew) {
       after.append(h(`<div class="bubble">✨ Your ${esc(store.pet.name)} ${petStage() === 1 ? 'came out of the gift' : 'grew'}! ${petEmoji()}</div>`));
       setTimeout(() => say(`Look! Your ${store.pet.name} ${petStage() === 1 ? 'came out of the gift' : 'grew bigger'}!`), 2200);
@@ -1219,6 +1358,12 @@ function results({ stars, earned, bestCombo, grew, missionComplete, retryArea, p
       after.append(h(`<div class="bubble">🏆 Daily Mission complete! +20 🪙 ${st > 1 ? `· 🔥 ${st} days in a row!` : ''}</div>`));
       confetti(60); sfx.fanfare();
       setTimeout(() => say(`Hooray ${name()}! You finished your whole mission today! ${st > 1 ? st + ' days in a row!' : ''} I am so proud of you!`), 2600);
+    }
+    if (holidayComplete) {
+      const st = holidayStreak();
+      after.append(h(`<div class="bubble">🌴 Holiday Mission complete! +20 🪙 🎟️🎟️ ${st > 1 ? `· 🔥 ${st} days in a row!` : ''}<br>🧩 Puzzle Corner, 🎀 the Fun Zone and all the areas are open!</div>`));
+      confetti(60); sfx.fanfare();
+      setTimeout(() => say(`Hooray ${name()}! You finished your Holiday Mission! You won two tickets! Now Puzzle Corner and the Fun Zone are open!`), grew ? 5000 : 2600);
     }
     const row = h('<div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"></div>');
     if (retryArea && perWorld() > 0) {
@@ -1240,11 +1385,11 @@ function results({ stars, earned, bestCombo, grew, missionComplete, retryArea, p
       return;
     }
     // Lead her straight to the next step of today's plan
-    const step = nextStep();
-    const again = h(`<button class="big-btn green">${step ? `Next: ${step.label}` : 'Play more ▶'}</button>`);
+    const step = holidayOn() ? holidayStep() : nextStep();
+    const again = h(`<button class="big-btn green">${step ? `Next: ${step.label}` : holidayOn() ? '🧩 Puzzle Corner' : 'Play more ▶'}</button>`);
     const home = h('<button class="big-btn">🗺️ Map</button>');
-    if (step && !retryArea && !planComplete) setTimeout(() => say(`Next: ${step.say}`), grew ? 5000 : 2400);
-    again.onclick = () => { sfx.tap(); if (step) playStep(); else play({ title: "Today's Adventure", skills: ALL_SKILLS, mixed: true }); };
+    if (step && !retryArea && !planComplete && !holidayComplete) setTimeout(() => say(`Next: ${step.say}`), grew ? 5000 : 2400);
+    again.onclick = () => { sfx.tap(); if (step) playStep(); else if (holidayOn()) openPuzzles(); else play({ title: "Today's Adventure", skills: ALL_SKILLS, mixed: true }); };
     home.onclick = () => { sfx.tap(); map(false); };
     row.append(again, home);
     after.append(row);
@@ -1434,8 +1579,9 @@ function openFunZone() {
   store.fun ||= {}; store.fun.tickets ??= 1;
   // Rule from Mummy: no Fun Zone until ALL of today's work is finished (tickets can still be won and saved)
   if (focusOn()) { sfx.wrong(); say('Today is exam practice day. The Fun Zone is closed today.'); return; }
+  if (!funOpen() && holidayOn()) { sfx.wrong(); say(`The Fun Zone opens when you finish today's Holiday Mission. Keep going, ${name()}! Your ${store.fun.tickets === 1 ? 'ticket is' : 'tickets are'} saved for later.`); return; }
   if (!funOpen()) { sfx.wrong(); say(`The Fun Zone opens at break time, or when you finish all of today's work. Keep going, ${name()}! Your ${store.fun.tickets === 1 ? 'ticket is' : 'tickets are'} saved for later.`); return; }
-  if (store.fun.tickets < 1) { sfx.wrong(); say('You need a Fun Zone ticket. Get three stars in a game, or finish today\'s plan, to win one!'); return; }
+  if (store.fun.tickets < 1) { sfx.wrong(); say(holidayOn() ? 'You need a Fun Zone ticket. Get three stars in a game, solve puzzles, or finish tomorrow\'s Holiday Mission to win one!' : 'You need a Fun Zone ticket. Get three stars in a game, or finish today\'s plan, to win one!'); return; }
   store.fun.tickets--; save();
   timing = false; onMap = false; // play time is not study time (the Fun Zone has its own 5-minute timer)
   funZone({ app, h, say, sfx, store, save, back: () => (onBreak() ? breakScreen(sittingState()) : map(false)), confetti, name });
@@ -1538,6 +1684,12 @@ function parentZone() {
   const set = store.settings;
   const st = h(`<div>
     <h2>Settings</h2>
+    <div class="card"><b>🌴 Holiday Mode</b> — instead of the big daily plan: a gentle Holiday Mission each day, in parts of 5 questions, from every school subject (phonics, spelling, grammar, maths, reading, listening, Bible, Integrated Studies, IT, music). Most of it is revision of September–December; some is 🌱 new things for next term (Abeka Grade 1 and the Jamaican Grade 1 curriculum). No timers. Finishing wins 🎟️🎟️ and opens 🧩 Puzzle Corner, the 🎀 Fun Zone and free play.
+      <div class="prow"><label><input type="checkbox" data-h="on" ${holCfg().on ? 'checked' : ''}> Holiday Mode on</label> ${holidayOn() ? '<b style="color:#2ec27e">● on now</b>' : '<span style="color:#999">● off now</span>'}</div>
+      <div class="prow">Questions a day <select data-h="n">${[10, 15, 20].map(n => `<option ${n == holN() ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        New things for next term <select data-h="newPct">${[[0, 'none (revision only)'], [20, 'a few (20%)'], [30, 'some (30%)'], [50, 'half (50%)']].map(([v, t]) => `<option value="${v}" ${v == (holCfg().newPct ?? 30) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="prow"><b>Today:</b> ${holidayOn() ? `${holidayPlan().parts} of ${holParts()} parts done ${holidayDone() ? '✅' : ''} · 🔥 ${holidayStreak()} day${holidayStreak() === 1 ? '' : 's'} in a row · 🧩 ${store.puzzles?.solved || 0} puzzles solved` : 'off'}</div>
+    </div>
     <div class="card"><b>📝 Exam Focus</b> — serious exam practice: rounds of questions, one try each, graded after each round. The next round brings back what she missed and gives more questions on her weakest topics. While it is on: no Fun Zone, no Chip Challenge, no free play, no daily mission.
       <div class="prow"><label><input type="checkbox" data-f="on" ${focusCfg().on ? 'checked' : ''}> Exam Focus on</label> until (and including) <input type="date" data-f="until" value="${esc(focusCfg().until || '')}"> ${focusOn() ? '<b style="color:#2ec27e">● on now</b>' : '<span style="color:#999">● off now</span>'}</div>
       <div class="prow">Mix <select data-f="mix">${[100, 90, 80, 70, 60, 50].map(n => `<option value="${n}" ${!focusSections().length && (focusCfg().mix?.['Integrated Studies'] ?? 80) == n ? 'selected' : ''}>${n === 100 ? '100% Integrated Studies only (no Reading)' : `${n}% Integrated Studies + ${100 - n}% Reading`}</option>`).join('')}<option value="sections" ${focusSections().length ? 'selected' : ''}>Separate sections: 100% Bible or 100% IT (she picks one)</option></select>
@@ -1573,6 +1725,15 @@ function parentZone() {
     </div>
     <p style="color:#666;font-size:14px">All progress is saved only on this tablet.</p>
   </div>`);
+  st.querySelectorAll('[data-h]').forEach(el => {
+    el.onchange = () => {
+      const hc = (store.settings.holiday ||= { on: false, n: 15, newPct: 30 });
+      const k = el.dataset.h;
+      if (k === 'on') hc.on = el.checked; else hc[k] = Number(el.value);
+      if (k !== 'on' && dayRec().holiday && !dayRec().holiday.parts) delete dayRec().holiday; // not started today: use the new size
+      save();
+    };
+  });
   st.querySelectorAll('[data-f]').forEach(el => {
     el.onchange = () => {
       const f = (store.settings.focus ||= { on: false, mix: { 'Integrated Studies': 80, 'Reading & Comprehension': 20 }, size: 20 });
