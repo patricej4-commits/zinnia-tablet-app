@@ -11,7 +11,7 @@ import { EXAMS, examReadiness, examSkills, daysUntil, nextExam, examNeed, skillR
 
 const app = document.getElementById('app');
 const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
-const name = () => store.playerName || 'Zinnia';
+const name = () => (store.playerName || '').trim() || 'friend'; // whatever name was typed in (Zinnia on her tablet)
 
 // ---------- pets & stickers ----------
 const PETS = {
@@ -634,8 +634,8 @@ function holidayMap(greet) {
   s.append(topbar(null));
   const hp = holidayPlan(), parts = holParts(), done = hp.done, st = holidayStreak();
   const line = done
-    ? `${greet ? greeting() + ', ' + name() + '! ' : ''}You finished today's Holiday Mission! Now you can play puzzles, games and anything you like.`
-    : `${greet ? greeting() + ', ' + name() + '! ' : ''}${hp.parts === 0 ? `Here is today's Holiday Mission. Just ${hp.ids.length} questions from all your school subjects, and some new things too! Tap the green button.` : `Well done! Let's do part ${hp.parts + 1} of your Holiday Mission. Tap the green button.`}`;
+    ? `${greet ? greeting() + ', ' + name() + '! Welcome back! ' : ''}You finished today's Holiday Mission! Now you can play puzzles, games and anything you like.`
+    : `${greet ? greeting() + ', ' + name() + '! Welcome back! ' : ''}${hp.parts === 0 ? `Here is today's Holiday Mission. Just ${hp.ids.length} questions from all your school subjects, and some new things too! Tap the green button.` : `Well done! Let's do part ${hp.parts + 1} of your Holiday Mission. Tap the green button.`}`;
   s.append(petHello(line));
   const card = h(`<div class="mission">
     <h3>🌴 Holiday Mission ${done ? '🏆' : ''} ${st > 1 ? `<small style="font-size:.65em">🔥 ${st} days in a row!</small>` : ''}</h3>
@@ -707,15 +707,45 @@ function splash() {
   app.innerHTML = '';
   const s = h(`<div class="screen center splash">
     <div class="mascot">🦉</div>
-    <div class="title">${esc(name())}'s<br>Adventure</div>
-    <p>Tap to start!</p>
+    <div class="title">${store.nameAsked && store.playerName ? esc(name()) + "'s<br>Adventure" : 'Learning<br>Adventure'}</div>
+    <p>${store.nameAsked && store.playerName ? `Welcome back, ${esc(name())}! Tap to start!` : 'Tap to start!'}</p>
     <button class="big-btn">▶ Play</button>
   </div>`);
   s.querySelector('button').onclick = () => {
     sfx.unlock(); sfx.fanfare();
-    if (!store.pet) petPicker(); else map(true);
+    if (!store.nameAsked || !store.playerName) askName(); else if (!store.pet) petPicker(); else map(true);
   };
   app.append(s);
+  if (store.nameAsked && store.playerName) document.title = `${name()}'s Adventure`;
+}
+
+// What's your name? Asked once (everyone already playing is asked once too; their progress is kept).
+// Ollie then uses that name everywhere: "Welcome back, Kimberly!"
+function askName() {
+  stopSpeaking();
+  app.innerHTML = '';
+  const had = (store.playerName || '').trim();
+  const s = h(`<div class="screen center">
+    <div class="mascot">🦉</div>
+    <div class="title">What is your name?</div>
+    <div class="bubble">Type your name, then tap the green button. A grown-up can help you!</div>
+    <input class="name-in" maxlength="20" autocomplete="off" value="${esc(had)}" placeholder="Your name"
+      style="font-size:36px;text-align:center;padding:12px 16px;border-radius:20px;border:4px solid #8f7bff;margin:18px 0;width:min(420px,90vw);font-family:var(--fun)">
+    <button class="big-btn green">${had ? "▶ That's me!" : "▶ Let's go!"}</button>
+  </div>`);
+  const inp = s.querySelector('input');
+  s.querySelector('button').onclick = () => {
+    const v = inp.value.trim().replace(/\s+/g, ' ');
+    if (!v) { sfx.wrong(); inp.focus(); say('Type your name first. A grown-up can help you!'); return; }
+    sfx.correct();
+    store.playerName = v.charAt(0).toUpperCase() + v.slice(1);
+    store.nameAsked = true; save();
+    document.title = `${name()}'s Adventure`;
+    if (!store.pet) petPicker(); else map(true);
+  };
+  inp.onkeydown = e => { if (e.key === 'Enter') s.querySelector('button').click(); };
+  app.append(s);
+  say(had ? `Hi! Is your name ${had}? If it is, tap the green button. If not, type your name.` : 'Hi! I am Ollie the owl. What is your name? Type your name, then tap the green button.');
 }
 
 function petPicker() {
@@ -1495,6 +1525,27 @@ function scoreChart(days) {
   return s + '</svg>';
 }
 
+// 📚 How she is doing in each subject (used when there are no exams coming up):
+// how well she knows the topics she has practised, how many topics she has tried, and the 🌱 new ones
+function subjectProgress(w) {
+  const old = w.skills.filter(sk => !sk.isNew), nw = w.skills.filter(sk => sk.isNew);
+  const tried = old.filter(sk => store.skills[sk.id]);
+  const pct = tried.length ? Math.round((tried.reduce((a, sk) => a + mastery(sk.id), 0) / tried.length) * 100) : 0;
+  return { pct, tried: tried.length, total: old.length, newTotal: nw.length,
+    newPct: nw.length ? Math.round((nw.reduce((a, sk) => a + (store.skills[sk.id] ? mastery(sk.id) : 0), 0) / nw.length) * 100) : 0 };
+}
+const examsAhead = () => EXAMS.some(e => e.date && daysUntil(e.date) >= 0);
+function subjectCard(kid) {
+  return `<div class="${kid ? 'mission' : 'card'}"><${kid ? 'h3' : 'b'}>📚 ${kid ? 'My subjects' : 'Subject progress'}</${kid ? 'h3' : 'b'}>
+    ${kid ? '' : '<br><small>No exams coming up, so instead of exam readiness this shows: how well she knows the topics she has practised (recent answers and level), how many topics she has tried, and 🌱 how far she has got with next term\'s new topics.</small>'}
+    ${WORLDS.map(w => { const p = subjectProgress(w); return `<div style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:18px;flex-wrap:wrap">
+      <span style="width:170px">${w.emo} ${w.name}</span>
+      <div class="bar" style="flex:1;min-width:120px;height:18px"><i style="width:${p.pct}%;background:${scoreColour(p.pct)}"></i></div>
+      <b style="width:56px">${p.tried ? p.pct + '%' : '—'}</b>
+      <small style="width:180px">${p.tried} of ${p.total} topics${p.newTotal ? ` · 🌱 ${p.newPct}%` : ''}</small></div>`; }).join('')}
+  </div>`;
+}
+
 function progressScreen() {
   onMap = false;
   stopSpeaking();
@@ -1505,6 +1556,7 @@ function progressScreen() {
   const days = dailyScores();
   if (!days.length) {
     s.append(h('<div class="bubble" style="margin:auto">Play today and your score will show here!</div>'));
+    s.append(h(subjectCard(true)));
     app.append(s);
     say('Play today and your score will show here!');
     return;
@@ -1516,6 +1568,7 @@ function progressScreen() {
   if (prev) line += diff > 2 ? ` That is better than ${prettyDay(prev.k)}, when you got ${prev.pct} percent. You are getting better!` : diff < -2 ? ` That is a little lower than ${prettyDay(prev.k)}, when you got ${prev.pct} percent. Let's practise and beat it tomorrow!` : ` That is about the same as ${prettyDay(prev.k)}. Keep going!`;
   const best = days.reduce((m, d) => (d.pct > m.pct ? d : m), days[0]);
   s.append(h(`<div class="hello"><div class="mascot">🦉</div><div class="say" style="flex:1">${esc(line)}<br><small>⭐ Best day: ${prettyDay(best.k)} with ${best.pct}%</small></div></div>`));
+  s.append(h(subjectCard(true)));
   s.append(h(`<div class="mission"><h3>My score each day</h3>${scoreChart(days)}<div style="font-size:14px;color:#7a70b0">Score = questions right the first time. The dashed line is 75%.</div></div>`));
 
   // Day by day, newest first, compared with the day before
@@ -1648,12 +1701,12 @@ function parentZone() {
       <div class="prow">Day <input type="date" class="rep-date" value="${today()}" max="${today()}"></div>
       <div class="rep-body"></div></div>
     <div class="card"><b>Last 7 days</b> ${perWorld() ? `· mission streak 🔥 ${missionStreak()}` : ''}<br>${days.map(([k, v]) => `${k}: ${v.missionDone ? '✅ mission done' : perWorld() ? '❌ mission not finished' : ''} · ${Math.round(v.secs / 60)} min, ${v.right}/${v.total} right first time<br><small>${WORLDS.map(w => `${w.emo} ${v.worlds?.[w.id] || 0}`).join(' &nbsp; ')}</small>`).join('<br>') || 'No play yet'}</div>
-    <div class="card"><b>📋 Today's plan</b><br>
+    ${holidayOn() ? `<div class="card"><b>🌴 Today's Holiday Mission</b><br>${holidayPlan().parts} of ${holParts()} parts done ${holidayDone() ? '✅ — Puzzle Corner, the Fun Zone and free play are open' : '⏳ — Puzzle Corner, the Fun Zone and free play open when it is done'}<br>🔥 ${holidayStreak()} day${holidayStreak() === 1 ? '' : 's'} in a row · 🧩 ${store.puzzles?.solved || 0} puzzles solved</div>` : `<div class="card"><b>📋 Today's plan</b><br>
       ${perWorld() ? `1. Mission in every area: ${WORLDS.filter(w => missionLeft(w) === 0).length} of ${WORLDS.length} done${retryWorld() ? ` (🔁 must redo ${retryWorld().name})` : ''}<br>` : ''}
       ${examGoal() ? `2. Exam practice: ${examGoal().items.map(it => `${esc(it.name)} ${Math.min(examDoneFor(it.name), it.n)}/${it.n}`).join(', ')}<br>` : 'No exam practice needed today<br>'}
       ${planDone() ? '✅ <b>Plan complete</b> — free play and the 🎀 Fun Zone are unlocked' : '⏳ <b>Not finished yet</b> — free play stays locked until it is. The 🎀 Fun Zone only opens during her breaks (she can still win tickets; they are saved)'}<br>
-      <small>Exam practice is worked out each morning from the exam dates and her readiness so she is ready in time (about 8–25 questions a day, shared across the upcoming exams by how much each still needs; exams in the next 3 days get extra). Done in exam-date order.</small></div>
-    <div class="card"><b>📝 Exam readiness</b> <small>(Christmas term exams, measured from how she plays)</small>
+      <small>Exam practice is worked out each morning from the exam dates and her readiness so she is ready in time (about 8–25 questions a day, shared across the upcoming exams by how much each still needs; exams in the next 3 days get extra). Done in exam-date order.</small></div>`}
+    ${examsAhead() ? `<div class="card"><b>📝 Exam readiness</b> <small>(Christmas term exams, measured from how she plays)</small>
       <table class="ptable" style="margin-top:8px"><tr><th>Exam</th><th>Ready?</th><th>Practice test</th><th>Still needed</th><th>Practise next</th></tr>
       ${EXAMS.map(e => { const r = examReadiness(e); const d = daysUntil(e.date);
         const when = !e.date ? 'every day' : `${new Date(e.date + 'T12:00:00').toDateString().slice(0, 10)} · ${d > 1 ? d + ' days' : d === 1 ? 'tomorrow' : d === 0 ? 'today' : 'done'}`;
@@ -1663,7 +1716,7 @@ function parentZone() {
           <td><small>${(() => { const n = examNeed(e); if (!n) return 'On track ✅'; if (!e.date) return `~${n} questions`; return d > 0 ? `~${n} questions<br>(~${Math.ceil(n / d)} a day)` : d === 0 ? 'Exam today' : '—'; })()}</small></td>
           <td><small>${r.pct >= 75 ? 'Keep it up!' : r.weakest.map(sk => sk.emoji + ' ' + esc(sk.name)).join('<br>')}</small></td></tr>`; }).join('')}
       </table>
-      <small><b>How readiness is measured:</b> half from daily practice (recent accuracy × level reached × amount of practice on every topic in the revision guide) and half from her last two practice tests (10 questions across all the exam's topics, exam difficulty, one try each, no hints). 75%+ = Ready. Take a practice test every few days to keep the measure accurate.</small></div>
+      <small><b>How readiness is measured:</b> half from daily practice (recent accuracy × level reached × amount of practice on every topic in the revision guide) and half from her last two practice tests (10 questions across all the exam's topics, exam difficulty, one try each, no hints). 75%+ = Ready. Take a practice test every few days to keep the measure accurate.</small></div>` : subjectCard(false)}
     <div class="card"><b>Needs the most practice</b><br>${weakest.map(sk => `${sk.emoji} ${esc(sk.name)} — ${Math.round(mastery(sk.id) * 100)}%`).join('<br>') || 'Not enough play yet'}</div>
   </div>`));
 
@@ -1752,7 +1805,7 @@ function parentZone() {
   st.querySelectorAll('[data-k]').forEach(el => {
     el.onchange = () => {
       const k = el.dataset.k;
-      if (k === 'name') store.playerName = el.value.trim() || 'Zinnia';
+      if (k === 'name') { store.playerName = el.value.trim() || store.playerName; store.nameAsked = true; }
       else if (k === 'examPerDay') { set.examPerDay = el.value === 'auto' ? 'auto' : Number(el.value); delete dayRec().examGoal; }
       else if (el.type === 'checkbox') set[k] = el.checked;
       else if (k === 'dailyPerWorld') set[k] = el.value === 'all' ? 'all' : Number(el.value);

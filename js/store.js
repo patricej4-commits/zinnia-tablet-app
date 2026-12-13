@@ -2,7 +2,7 @@
 const KEY = 'zinnia-adventure-v1';
 
 const defaults = () => ({
-  playerName: 'Zinnia',
+  playerName: '',       // asked the first time ("What is your name?")
   coins: 0,
   stars: 0,
   stickers: [],          // collected sticker ids

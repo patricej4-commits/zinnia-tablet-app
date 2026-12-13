@@ -222,3 +222,7 @@ From the Abeka Grade 1 programme and the Jamaican Grade 1 curriculum, easy first
 ## 🧩 Puzzle Corner (`js/puzzles.js`)
 Problem-solving games she can play by herself. Each solved puzzle wins coins, **every 3 puzzles wins a 🎟️ ticket**, and each puzzle gets a little harder (level 1 to 3) every time she solves it:
 🃏 Memory Match (pictures, picture to word, sum to answer) · 🍎 Picture Sudoku 4×4 · 🔢 Slide Puzzle · 🦉 Maze · 🔤 Word Search · 🍌 Mystery Numbers (picture maths).
+
+## Any child's name, and subject progress instead of exam readiness
+- The app asks **"What is your name?"** once (children already playing are asked once too, with their name filled in, so they just tap "That's me!"; all progress is kept). Ollie then uses that name everywhere: "Welcome back, Kimberly!". It can be changed in the Parent Zone.
+- With no exams coming up, the exam readiness meters are replaced by **📚 subject progress**: for each area, how well she knows the topics she has practised, how many topics she has tried, and how far she has got with the 🌱 new topics. It shows on 📈 How am I doing? and in the Parent Zone. Exam readiness comes back automatically when new exam dates are added.
