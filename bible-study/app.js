@@ -100,18 +100,19 @@ async function study(raw, ex, mine) {
   if (tab === "Meaning") {
     const olds = [...new Set((plain(raw).match(wordRe) || []).map(w => w.toLowerCase()))];
     put((ex ? `<h3>In plain English</h3><p class="plain">${esc(ex.mean)}</p>${ex.back.length ? `<h3>Background</h3>${ex.back.map(x => `<p>${esc(x)}</p>`).join("")}` : ""}`
-      : `<p>The plain-English explanation for this verse hasn't been written yet. The commentary, original words and related scriptures below still open it up.</p>`)
+      : `<p>The plain-English explanation for this verse hasn't been written yet. The Original words, Commentary and Scriptures sections are ready to use.</p>`)
       + (olds.length ? `<h3>Old words in this verse</h3><dl>${olds.map(w => `<dt>${esc(w)}</dt><dd>${esc(OLD_WORDS[w])}</dd>`).join("")}</dl>` : ""));
   } else if (tab === "Original words") {
     const heb = at.b < 39, lang = heb ? "he" : "el", words = tagged(raw), dict = await maybe(`words/${heb ? "H" : "G"}.json`);
     const deep = (ex?.words || []).map(([w, o, say, means, why, today, here]) => `<article><h3>“${esc(w)}”</h3><p><span class="orig" lang="${lang}" dir="auto">${esc(o)}</span> <i>${esc(say)}</i></p><dl><dt>What it means</dt><dd>${esc(means)}</dd><dt>Why this word was used</dt><dd>${esc(why)}</dd><dt>How it relates to English today</dt><dd>${esc(today)}</dd><dt>What it opens up in this verse</dt><dd>${esc(here)}</dd></dl></article>`).join("");
-    const seen = new Set(), rows = !dict ? "" : words.flatMap(([w, ids]) => ids.filter(i => dict[i] && !seen.has(i) && seen.add(i)).map(i => `<dt>${esc(w)}</dt><dd><span class="orig" lang="${lang}" dir="auto">${esc(dict[i][0])}</span> <i>${esc(dict[i][1])}</i><br>${esc(dict[i][2])}</dd>`)).join("");
+    const seen = new Set(), rows = !dict ? "" : words.flatMap(([w, ids]) => ids.filter(i => dict[i] && !seen.has(i) && seen.add(i)).map(i => `<dt>${esc(w)}</dt><dd><span class="orig" lang="${lang}" dir="auto">${esc(dict[i][0])}</span> <i>${esc(dict[i][1])}</i><br>${esc(dict[i][2])}${dict[i][3] ? `<br><span class="small">In the KJV: ${esc(dict[i][3])}</span>` : ""}</dd>`)).join("");
     put((deep || "<p>The full word study for this verse hasn't been written yet.</p>")
       + (rows ? `<details${deep ? "" : " open"}><summary>Every word in the dictionary</summary><p class="small">Dictionary meanings from Strong's. ${heb ? "The Old Testament was written mostly in Hebrew, with some passages in Aramaic." : "The New Testament was written in Greek."} A word can have several meanings, and the sentence decides which one fits.</p><dl>${rows}</dl></details>` : ""));
   } else if (tab === "Commentary") {
     const n = await maybe(`notes/${BOOKS[at.b][0]}.json`), list = n?.[at.c - 1] || [];
-    const hit = list.filter(x => x[0] <= at.v && at.v <= x[1]);
-    put(hit.length ? hit.map(x => `<h3>On verse${x[1] > x[0] ? `s ${x[0]} to ${x[1]}` : " " + x[0]}</h3><p>${esc(x[2])}</p>`).join("") + `<p class="small">Matthew Henry's Concise Commentary, 1706, public domain. He comments on passages, so nearby verses share a note.</p>`
+    let near = false, hit = list.filter(x => x[0] <= at.v && at.v <= x[1]);
+    if (!hit.length && list.length) near = true, hit = [list.filter(x => x[0] <= at.v).pop() || list[0]];   // nearest passage, shown with its own verse numbers
+    put(hit.length ? hit.map(x => `<h3>${near ? "Nearest note: " : ""}On verse${x[1] > x[0] ? `s ${x[0]} to ${x[1]}` : " " + x[0]}</h3><p>${esc(x[2])}</p>`).join("") + `<p class="small">Matthew Henry's Concise Commentary, 1706, public domain. He comments on passages, so nearby verses share a note.</p>`
       : "<p>No commentary is available for this passage.</p>");
   } else if (tab === "Scriptures") {
     const r = await maybe(`refs/${BOOKS[at.b][0]}.json`);

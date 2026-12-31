@@ -14,3 +14,8 @@ Each verse has six sections: Meaning, Original words, Commentary, Scriptures, Li
 - After changing any file, raise `VERSION` in `sw.js` so installed phones update.
 
 Explained so far: Psalm 23 and John 3.
+
+Sources, all public domain: King James text with Strong's numbers and the Strong's Hebrew and Greek
+dictionaries (CrossWire modules packaged by Ubuntu), Treasury of Scripture Knowledge (via
+@texttree/bible-crossref, MIT), Matthew Henry's Concise Commentary (no notes for 2 Chronicles 1-4,
+Nehemiah 1, Isaiah 36, 37 and 39, Daniel 1 and Amos 1). `tools/` rebuilds the data.
