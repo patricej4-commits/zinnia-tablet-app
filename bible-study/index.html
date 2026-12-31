@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>King James study Bible</title>
+<meta name="claude:search" content="A study Bible with the King James text beside a study panel. Tap a verse for its meaning in plain English, the Hebrew or Greek words behind it, commentary, related scriptures, life application and a place for personal notes. Dark red leather-style header, large reading type, side-by-side layout on tablets.">
+<meta name="theme-color" content="#5c1029">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="KJV Study">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#170d11);--ink:light-dark(#1f1216,#f3e9ec);--mute:light-dark(#6d5a60,#b9a3aa);--line:light-dark(#e6dade,#3d2830);--panel:light-dark(#fbeff2,#22141a);--pick:light-dark(#f6d3dc,#4d1d2c);--cover:#5c1029;--acc:light-dark(#0b6e69,#5fd0c6);--size:20px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button,select,input{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--cover);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header h1{font:600 21px/1.1 Literata,Georgia,serif;margin:0 auto 0 0}
+header button,header select,header input{background:#741b39;border-color:#944058;color:#fff}
+header option{color:#1f1216;background:#fff}
+header input::placeholder{color:#ecc9d3}
+header form{display:flex;gap:8px;flex:1 1 220px;max-width:360px}header input{flex:1}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#read,#study{overflow-y:auto;padding:22px clamp(16px,3vw,40px) 60px}
+#study{background:var(--panel);border-left:1px solid var(--line)}
+h2{font:600 34px/1.05 Literata,Georgia,serif;margin:0 0 14px}
+#study h2{font-size:26px}
+h3{font-size:17px;margin:24px 0 6px}
+#text{font:400 var(--size)/1.65 Literata,Georgia,serif;max-width:34em}
+.v{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;padding:5px 10px;margin:0 -10px;border-radius:8px;min-height:0;line-height:inherit;cursor:pointer}
+.v:hover{background:var(--panel)}.v[aria-current=true]{background:var(--pick)}
+.v sup{font:600 13px Figtree,sans-serif;color:var(--mute);margin-right:6px}
+.v .old{text-decoration:underline dotted var(--acc);text-underline-offset:4px}
+.has::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-left:8px}
+.title{font-style:italic;color:var(--mute);margin:0 0 8px}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:24px}
+blockquote{margin:0;font:400 19px/1.55 Literata,Georgia,serif}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}
+#tabs button[aria-pressed=true]{background:var(--cover);border-color:var(--cover);color:#fff}
+.plain{font-size:18px}
+dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0}
+.orig{font-size:21px;font-weight:400;margin-right:6px}
+.small{font-size:14px;color:var(--mute)}
+.ref{display:block;width:100%;text-align:left;padding:10px 14px;margin:8px 0;line-height:1.45}
+.ref b{color:var(--acc)}.ref span{font-family:Literata,Georgia,serif;display:block}
+textarea{width:100%;min-height:200px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:12px;line-height:1.5}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+article{border-bottom:1px solid var(--line);padding-bottom:16px}article h3{font-size:20px;margin-bottom:0}article p{margin:2px 0}
+summary{cursor:pointer;font-weight:600;padding:14px 0;min-height:44px}
+#close{display:none}
+@media(max-width:760px){
+ main{display:block;overflow-y:auto}#read,#study{overflow:visible}
+ #study{position:fixed;inset:auto 0 0 0;height:72%;overflow-y:auto;border:0;border-top:4px solid var(--cover);display:none;padding-top:14px}
+ body.open #study{display:block}body.open #read{padding-bottom:76vh}#close{display:block;float:right}
+ #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#tabs button{padding:0 4px;font-size:15px}
+ header h1{flex:1 0 100%}#size{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>King James study Bible</h1>
+ <select id="book" aria-label="Book"></select>
+ <select id="chapter" aria-label="Chapter"></select>
+ <form id="find"><input id="q" type="search" aria-label="Search or go to a verse" placeholder="Search, or John 3:16"><button>Go</button></form>
+ <button id="mynotes">My notes</button>
+ <button id="size" aria-label="Change text size">Aa</button>
+</header>
+<main>
+ <section id="read" aria-label="Bible text"><h2 id="where"></h2><div id="text">Loading…</div>
+  <div class="nav"><button id="prev">Previous chapter</button><button id="next">Next chapter</button></div></section>
+ <aside id="study" aria-label="Verse study"><button id="close">Close</button><h2 id="vref"></h2><blockquote id="vtext"></blockquote>
+  <div id="tabs"></div><div id="pane" aria-live="polite"></div></aside>
+</main>
+<script src="books.js"></script>
+<script src="oldwords.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
